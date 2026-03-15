@@ -48,17 +48,27 @@ function getHTML(): string {
   <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap');
     :root {
-      --gold: #f59e0b;
-      --dark: #0f0f1a;
-      --card: #1a1a2e;
-      --accent: #7c3aed;
+      --orange:  #f97316;
+      --yellow:  #fbbf24;
+      --amber:   #f59e0b;
+      --dark:    #1a0f00;
+      --dark2:   #231500;
+      --card:    #2a1a00;
+      --card2:   #331f00;
+      --border:  rgba(251,191,36,0.15);
+      --accent:  #f97316;
+      --text:    #fef3c7;
+      --muted:   #92400e;
     }
     * { box-sizing: border-box; }
-    body { 
-      font-family: 'Segoe UI', sans-serif;
+    body {
+      font-family: 'Poppins', 'Segoe UI', sans-serif;
       background: var(--dark);
-      color: #e2e8f0;
+      background-image: radial-gradient(ellipse at 20% 10%, rgba(249,115,22,0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 80%, rgba(251,191,36,0.06) 0%, transparent 50%);
+      color: var(--text);
       margin: 0; min-height: 100vh;
     }
     .app { display: none; }
@@ -66,68 +76,73 @@ function getHTML(): string {
     /* Scrollbar */
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: var(--dark); }
-    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(var(--orange), var(--yellow)); border-radius: 3px; }
     /* Loading */
     #loading { position: fixed; inset: 0; background: var(--dark); display: flex; align-items: center; justify-content: center; z-index: 9999; }
     /* Notifications */
     .notif { position: fixed; top: 1rem; right: 1rem; z-index: 9999; max-width: 350px; }
-    .notif-item { padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; animation: slideIn 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .notif-item { padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; animation: slideIn 0.3s ease; box-shadow: 0 4px 20px rgba(249,115,22,0.3); }
     @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     /* Modals */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px); }
-    .modal { background: var(--card); border: 1px solid rgba(124,58,237,0.3); border-radius: 16px; padding: 2rem; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(26,15,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(6px); }
+    .modal { background: var(--card); border: 1px solid rgba(251,191,36,0.25); border-radius: 20px; padding: 2rem; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(249,115,22,0.2); }
     /* Sidebar */
-    .sidebar { width: 260px; min-height: 100vh; background: var(--card); border-right: 1px solid rgba(255,255,255,0.05); position: fixed; left: 0; top: 0; z-index: 100; overflow-y: auto; }
+    .sidebar { width: 260px; min-height: 100vh; background: var(--card); border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; z-index: 100; overflow-y: auto;
+      background-image: linear-gradient(180deg, rgba(249,115,22,0.06) 0%, transparent 100%); }
     .main-content { margin-left: 260px; min-height: 100vh; }
     @media(max-width: 768px) { .sidebar { transform: translateX(-100%); transition: transform 0.3s; } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } }
     /* Cards */
-    .bma-card { background: var(--card); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
-    .bma-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,58,237,0.2); }
+    .bma-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+    .bma-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(249,115,22,0.18); border-color: rgba(251,191,36,0.35); }
     /* Inputs */
-    .bma-input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; border-radius: 8px; padding: 10px 14px; width: 100%; outline: none; transition: border-color 0.2s; }
-    .bma-input:focus { border-color: var(--accent); }
+    .bma-input { background: rgba(255,255,255,0.04); border: 1px solid rgba(251,191,36,0.2); color: var(--text); border-radius: 10px; padding: 10px 14px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .bma-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249,115,22,0.12); }
     /* Buttons */
-    .btn-primary { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border: none; border-radius: 8px; padding: 10px 20px; cursor: pointer; font-weight: 600; transition: opacity 0.2s, transform 0.2s; }
-    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f0f1a; border: none; border-radius: 8px; padding: 10px 20px; cursor: pointer; font-weight: 700; transition: opacity 0.2s; }
-    .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 8px; padding: 10px 20px; cursor: pointer; font-weight: 600; }
-    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none; border-radius: 8px; padding: 10px 20px; cursor: pointer; font-weight: 600; }
-    .btn-outline { background: transparent; border: 1px solid rgba(124,58,237,0.5); color: #a78bfa; border-radius: 8px; padding: 10px 20px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
-    .btn-outline:hover { background: rgba(124,58,237,0.1); }
+    .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: 700; font-family: inherit; transition: all 0.2s; box-shadow: 0 4px 15px rgba(249,115,22,0.35); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(249,115,22,0.5); }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a0f00; border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: 800; font-family: inherit; transition: all 0.2s; box-shadow: 0 4px 15px rgba(251,191,36,0.4); }
+    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(251,191,36,0.6); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: 700; font-family: inherit; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: 700; font-family: inherit; }
+    .btn-outline { background: transparent; border: 1.5px solid rgba(251,191,36,0.4); color: #fbbf24; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: 600; font-family: inherit; transition: all 0.2s; }
+    .btn-outline:hover { background: rgba(251,191,36,0.1); border-color: #fbbf24; }
     /* Status badges */
-    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-    .badge-pending { background: rgba(245,158,11,0.2); color: #f59e0b; }
-    .badge-approved { background: rgba(16,185,129,0.2); color: #10b981; }
-    .badge-rejected { background: rgba(239,68,68,0.2); color: #ef4444; }
-    .badge-confirmed { background: rgba(124,58,237,0.2); color: #a78bfa; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .badge-pending { background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+    .badge-approved { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .badge-rejected { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-confirmed { background: rgba(249,115,22,0.15); color: #fb923c; border: 1px solid rgba(249,115,22,0.3); }
     /* Calendar */
-    .cal-day { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
-    .cal-available { background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-    .cal-booked { background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
-    .cal-blocked { background: rgba(107,114,128,0.2); color: #9ca3af; border: 1px solid rgba(107,114,128,0.3); }
-    .cal-empty { background: transparent; color: rgba(255,255,255,0.1); }
-    .cal-day:hover:not(.cal-empty) { opacity: 0.8; transform: scale(1.1); }
+    .cal-day { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; }
+    .cal-available { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .cal-booked { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .cal-blocked { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+    .cal-empty { background: transparent; color: rgba(254,243,199,0.1); }
+    .cal-day:hover:not(.cal-empty) { opacity: 0.85; transform: scale(1.12); }
     /* Rating stars */
-    .stars { color: #f59e0b; }
+    .stars { color: #fbbf24; }
     /* Tab navigation */
-    .tab-btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: all 0.2s; }
-    .tab-btn.active { background: rgba(124,58,237,0.2); color: #a78bfa; border: 1px solid rgba(124,58,237,0.4); }
-    .tab-btn:not(.active) { color: #94a3b8; }
-    .tab-btn:not(.active):hover { color: #e2e8f0; }
+    .tab-btn { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; font-family: inherit; transition: all 0.2s; border: none; }
+    .tab-btn.active { background: linear-gradient(135deg, rgba(249,115,22,0.25), rgba(251,191,36,0.15)); color: #fbbf24; border: 1px solid rgba(251,191,36,0.4); }
+    .tab-btn:not(.active) { color: #92400e; background: transparent; }
+    .tab-btn:not(.active):hover { color: #fef3c7; background: rgba(255,255,255,0.05); }
     /* Artist card */
-    .artist-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent); }
-    .gradient-border { border: 1px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #7c3aed, #f59e0b) border-box; }
+    .artist-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--orange); }
+    .gradient-border { border: 1px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #f97316, #fbbf24) border-box; }
     /* Animations */
     .fade-in { animation: fadeIn 0.4s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     /* Progress bar */
-    .progress-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, #7c3aed, #f59e0b); border-radius: 2px; transition: width 0.5s; }
+    .progress-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #f97316, #fbbf24); border-radius: 2px; transition: width 0.5s; }
     /* Landing page */
-    .hero-gradient { background: linear-gradient(135deg, #0f0f1a 0%, #1a1a3e 50%, #0f0f1a 100%); }
-    .feature-card { background: rgba(124,58,237,0.05); border: 1px solid rgba(124,58,237,0.2); border-radius: 16px; padding: 2rem; text-align: center; transition: all 0.3s; }
-    .feature-card:hover { background: rgba(124,58,237,0.1); transform: translateY(-4px); }
-    select.bma-input option { background: #1a1a2e; color: #e2e8f0; }
+    .hero-gradient { background: linear-gradient(135deg, #1a0f00 0%, #2d1500 40%, #1a0f00 100%); }
+    .feature-card { background: rgba(249,115,22,0.06); border: 1px solid rgba(251,191,36,0.18); border-radius: 18px; padding: 2rem; text-align: center; transition: all 0.3s; }
+    .feature-card:hover { background: rgba(249,115,22,0.12); transform: translateY(-5px); border-color: rgba(251,191,36,0.4); box-shadow: 0 12px 30px rgba(249,115,22,0.15); }
+    select.bma-input option { background: #2a1a00; color: #fef3c7; }
+    /* Glow effects */
+    .glow-orange { box-shadow: 0 0 20px rgba(249,115,22,0.3); }
+    .text-gradient { background: linear-gradient(135deg, #f97316, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
   </style>
 </head>
 <body>
@@ -136,10 +151,10 @@ function getHTML(): string {
 <div id="loading">
   <div style="text-align:center">
     <div style="font-size:3rem; margin-bottom:1rem">🎬</div>
-    <h2 style="color:#f59e0b; font-size:1.8rem; font-weight:800; margin:0">Book My Artist</h2>
-    <p style="color:#94a3b8; margin-top:8px">India's Premier Artist Booking Platform</p>
-    <div style="width:200px; height:3px; background:rgba(255,255,255,0.1); border-radius:2px; margin:1.5rem auto; overflow:hidden">
-      <div style="height:100%; width:60%; background:linear-gradient(90deg,#7c3aed,#f59e0b); border-radius:2px; animation:load 1s infinite alternate"></div>
+    <h2 style="background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.8rem;font-weight:800;margin:0">Book My Artist</h2>
+    <p style="color:#92400e; margin-top:8px">India's Premier Artist Booking Platform</p>
+    <div style="width:200px; height:3px; background:rgba(251,191,36,0.15); border-radius:2px; margin:1.5rem auto; overflow:hidden">
+      <div style="height:100%; width:60%; background:linear-gradient(90deg,#f97316,#fbbf24); border-radius:2px; animation:load 1s infinite alternate"></div>
     </div>
   </div>
   <style>@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(200%)}}</style>
@@ -150,13 +165,13 @@ function getHTML(): string {
 
 <!-- ========== LANDING PAGE ========== -->
 <div id="landingPage" class="app">
-  <nav style="background:rgba(15,15,26,0.95); backdrop-filter:blur(10px); position:fixed; top:0; width:100%; z-index:100; border-bottom:1px solid rgba(255,255,255,0.05)">
+  <nav style="background:rgba(26,15,0,0.96); backdrop-filter:blur(12px); position:fixed; top:0; width:100%; z-index:100; border-bottom:1px solid rgba(251,191,36,0.15); box-shadow:0 2px 20px rgba(249,115,22,0.1)">
     <div style="max-width:1200px; margin:0 auto; padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between">
       <div style="display:flex; align-items:center; gap:10px">
         <span style="font-size:1.8rem">🎬</span>
         <div>
-          <span style="font-size:1.3rem; font-weight:800; background:linear-gradient(135deg,#f59e0b,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Book My Artist</span>
-          <div style="font-size:10px; color:#64748b; margin-top:-2px">INDIA'S PREMIER BOOKING PLATFORM</div>
+          <span style="font-size:1.3rem; font-weight:800; background:linear-gradient(135deg,#f97316,#fbbf24); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Book My Artist</span>
+          <div style="font-size:10px; color:#92400e; margin-top:-2px; letter-spacing:1px">INDIA'S PREMIER BOOKING PLATFORM</div>
         </div>
       </div>
       <div style="display:flex; gap:12px; align-items:center">
@@ -168,23 +183,24 @@ function getHTML(): string {
 
   <!-- Hero -->
   <div class="hero-gradient" style="padding:8rem 1.5rem 5rem; text-align:center; position:relative; overflow:hidden">
-    <div style="position:absolute; inset:0; background:radial-gradient(ellipse at center, rgba(124,58,237,0.15) 0%, transparent 70%); pointer-events:none"></div>
+    <div style="position:absolute; inset:0; background:radial-gradient(ellipse at 30% 30%, rgba(249,115,22,0.12) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(251,191,36,0.08) 0%, transparent 55%); pointer-events:none"></div>
+    <div style="position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, rgba(251,191,36,0.4), transparent)"></div>
     <div style="max-width:900px; margin:0 auto; position:relative; z-index:1">
-      <div style="display:inline-block; background:rgba(124,58,237,0.15); border:1px solid rgba(124,58,237,0.3); border-radius:20px; padding:6px 16px; font-size:13px; color:#a78bfa; margin-bottom:1.5rem">
-        🌟 Connecting Artists with Event Organizers
+      <div style="display:inline-block; background:rgba(249,115,22,0.12); border:1px solid rgba(251,191,36,0.35); border-radius:20px; padding:6px 20px; font-size:13px; color:#fbbf24; margin-bottom:1.5rem; font-weight:600">
+        🌟 Connecting Artists with Event Organizers Across India
       </div>
-      <h1 style="font-size:clamp(2.5rem,5vw,4rem); font-weight:900; line-height:1.1; margin:0 0 1.5rem">
-        Book <span style="background:linear-gradient(135deg,#f59e0b,#ef4444); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Talented Artists</span><br>
-        For Your <span style="background:linear-gradient(135deg,#7c3aed,#4f46e5); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Dream Event</span>
+      <h1 style="font-size:clamp(2.5rem,5vw,4rem); font-weight:900; line-height:1.1; margin:0 0 1.5rem; color:#fef3c7">
+        Book <span style="background:linear-gradient(135deg,#f97316,#fbbf24); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Talented Artists</span><br>
+        For Your <span style="background:linear-gradient(135deg,#fbbf24,#f59e0b); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Dream Event</span>
       </h1>
-      <p style="font-size:1.2rem; color:#94a3b8; max-width:600px; margin:0 auto 2.5rem; line-height:1.7">
+      <p style="font-size:1.15rem; color:#a16207; max-width:600px; margin:0 auto 2.5rem; line-height:1.8">
         From Bollywood actors to Marathi theater artists, find and book verified performers for your corporate events, weddings, concerts & more.
       </p>
       <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap">
-        <button class="btn-gold" style="padding:14px 32px; font-size:1rem" onclick="showRegister('organizer')">
+        <button class="btn-gold" style="padding:14px 36px; font-size:1rem" onclick="showRegister('organizer')">
           <i class="fas fa-calendar-plus mr-2"></i>Book an Artist
         </button>
-        <button class="btn-primary" style="padding:14px 32px; font-size:1rem; background:linear-gradient(135deg,rgba(124,58,237,0.3),rgba(79,70,229,0.3)); border:1px solid rgba(124,58,237,0.5)" onclick="showRegister('artist')">
+        <button class="btn-outline" style="padding:14px 36px; font-size:1rem" onclick="showRegister('artist')">
           <i class="fas fa-star mr-2"></i>Join as Artist
         </button>
       </div>
@@ -192,65 +208,65 @@ function getHTML(): string {
   </div>
 
   <!-- Stats Bar -->
-  <div style="background:var(--card); border-top:1px solid rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.05); padding:1.5rem">
+  <div style="background:linear-gradient(135deg,rgba(249,115,22,0.1),rgba(251,191,36,0.06)); border-top:1px solid rgba(251,191,36,0.15); border-bottom:1px solid rgba(251,191,36,0.15); padding:1.8rem">
     <div style="max-width:1000px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; text-align:center">
-      <div><div style="font-size:2rem; font-weight:800; color:#f59e0b">500+</div><div style="color:#64748b; font-size:14px">Verified Artists</div></div>
-      <div><div style="font-size:2rem; font-weight:800; color:#a78bfa">1200+</div><div style="color:#64748b; font-size:14px">Events Booked</div></div>
-      <div><div style="font-size:2rem; font-weight:800; color:#10b981">₹5Cr+</div><div style="color:#64748b; font-size:14px">Payments Processed</div></div>
-      <div><div style="font-size:2rem; font-weight:800; color:#f43f5e">15+</div><div style="color:#64748b; font-size:14px">Industries Covered</div></div>
+      <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">500+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Verified Artists</div></div>
+      <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent">1200+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Events Booked</div></div>
+      <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#f97316,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">₹5Cr+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Payments Processed</div></div>
+      <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#fbbf24,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent">15+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Industries Covered</div></div>
     </div>
   </div>
 
   <!-- Features -->
   <div style="max-width:1200px; margin:0 auto; padding:5rem 1.5rem">
-    <h2 style="text-align:center; font-size:2rem; font-weight:800; margin-bottom:3rem">How It <span style="color:#f59e0b">Works</span></h2>
+    <h2 style="text-align:center; font-size:2rem; font-weight:900; margin-bottom:3rem; color:#fef3c7">How It <span style="background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Works</span></h2>
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem">
       <div class="feature-card">
         <div style="font-size:3rem; margin-bottom:1rem">🎨</div>
-        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#a78bfa">Artist Registration</h3>
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#fb923c">Artist Registration</h3>
         <p style="color:#64748b; font-size:14px; line-height:1.6">Artists register, upload their portfolio, set availability & rates. Admin reviews and approves profiles.</p>
       </div>
       <div class="feature-card">
         <div style="font-size:3rem; margin-bottom:1rem">🔍</div>
-        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#f59e0b">Smart Discovery</h3>
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#fbbf24">Smart Discovery</h3>
         <p style="color:#64748b; font-size:14px; line-height:1.6">Organizers search artists by category, date, budget & location. Our smart filters show only available artists.</p>
       </div>
       <div class="feature-card">
         <div style="font-size:3rem; margin-bottom:1rem">📩</div>
-        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#10b981">Direct Booking</h3>
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#34d399">Direct Booking</h3>
         <p style="color:#64748b; font-size:14px; line-height:1.6">Send booking requests to multiple artists. Artists accept or decline. You pick your favorite.</p>
       </div>
       <div class="feature-card">
         <div style="font-size:3rem; margin-bottom:1rem">💰</div>
-        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#f43f5e">Secure Payment</h3>
+        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:0.5rem; color:#f97316">Secure Payment</h3>
         <p style="color:#64748b; font-size:14px; line-height:1.6">Payment held by platform. 90% released to artist after event. 10% platform fee only.</p>
       </div>
     </div>
   </div>
 
   <!-- Artist Categories -->
-  <div style="background:var(--card); padding:4rem 1.5rem; border-top:1px solid rgba(255,255,255,0.05)">
+  <div style="background:linear-gradient(135deg,var(--card2),var(--card)); padding:4rem 1.5rem; border-top:1px solid var(--border)">
     <div style="max-width:1200px; margin:0 auto">
-      <h2 style="text-align:center; font-size:2rem; font-weight:800; margin-bottom:2rem">Artist <span style="color:#a78bfa">Categories</span></h2>
+      <h2 style="text-align:center; font-size:2rem; font-weight:900; margin-bottom:2rem; color:#fef3c7">Artist <span style="background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Categories</span></h2>
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:1rem; text-align:center">
         ${['🎭 Actor', '🎵 Singer', '💃 Dancer', '😄 Comedian', '🎤 Anchor', '🎸 Band', '📽️ Director', '✍️ Writer'].map(c => `
-          <div style="background:rgba(124,58,237,0.1); border:1px solid rgba(124,58,237,0.2); border-radius:12px; padding:1.2rem 0.8rem; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s" onmouseover="this.style.background='rgba(124,58,237,0.25)'" onmouseout="this.style.background='rgba(124,58,237,0.1)'">${c}</div>
+          <div style="background:rgba(249,115,22,0.08); border:1px solid rgba(251,191,36,0.2); border-radius:14px; padding:1.2rem 0.8rem; font-size:13px; font-weight:700; cursor:pointer; transition:all 0.25s; color:#fef3c7" onmouseover="this.style.background='rgba(249,115,22,0.22)';this.style.borderColor='rgba(251,191,36,0.5)';this.style.transform='translateY(-3px)'" onmouseout="this.style.background='rgba(249,115,22,0.08)';this.style.borderColor='rgba(251,191,36,0.2)';this.style.transform='translateY(0)'">${c}</div>
         `).join('')}
       </div>
     </div>
   </div>
 
   <!-- CTA -->
-  <div style="padding:5rem 1.5rem; text-align:center; background:linear-gradient(135deg, rgba(124,58,237,0.1), rgba(245,158,11,0.05))">
-    <h2 style="font-size:2.5rem; font-weight:800; margin-bottom:1rem">Ready to Get Started?</h2>
-    <p style="color:#94a3b8; margin-bottom:2rem">Join thousands of artists and event organizers</p>
+  <div style="padding:5rem 1.5rem; text-align:center; background:linear-gradient(135deg, rgba(249,115,22,0.1), rgba(251,191,36,0.06), rgba(249,115,22,0.08));">
+    <h2 style="font-size:2.5rem; font-weight:900; margin-bottom:1rem; color:#fef3c7">Ready to Get Started?</h2>
+    <p style="color:#a16207; margin-bottom:2rem; font-size:1.1rem">Join thousands of artists and event organizers across India</p>
     <button class="btn-gold" style="padding:16px 40px; font-size:1.1rem" onclick="showRegister()">Create Free Account</button>
   </div>
 
   <!-- Footer -->
-  <footer style="background:var(--card); border-top:1px solid rgba(255,255,255,0.05); padding:2rem 1.5rem; text-align:center">
-    <div style="font-size:1.2rem; font-weight:800; color:#f59e0b; margin-bottom:0.5rem">🎬 Book My Artist</div>
-    <p style="color:#475569; font-size:13px">© 2024 Book My Artist. All rights reserved. | India's Premier Artist Booking Platform</p>
+  <footer style="background:linear-gradient(135deg,#0f0800,#1a0f00); border-top:1px solid rgba(251,191,36,0.15); padding:2.5rem 1.5rem; text-align:center">
+    <div style="font-size:1.3rem; font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; margin-bottom:0.5rem">🎬 Book My Artist</div>
+    <p style="color:#78350f; font-size:13px">© 2025 Book My Artist. All rights reserved. | India's Premier Artist Booking Platform</p>
   </footer>
 </div>
 
@@ -258,10 +274,10 @@ function getHTML(): string {
 <div id="mainApp" class="app">
   <!-- Sidebar -->
   <div class="sidebar" id="sidebar">
-    <div style="padding:1.5rem; border-bottom:1px solid rgba(255,255,255,0.05)">
+    <div style="padding:1.5rem; border-bottom:1px solid rgba(251,191,36,0.15); background:linear-gradient(135deg,rgba(249,115,22,0.1),transparent)">
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.5rem">
         <span style="font-size:1.5rem">🎬</span>
-        <span style="font-weight:800; color:#f59e0b; font-size:1.1rem">Book My Artist</span>
+        <span style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; font-size:1.1rem">Book My Artist</span>
       </div>
       <div id="sidebarUserInfo" style="font-size:12px; color:#64748b"></div>
     </div>
@@ -276,23 +292,23 @@ function getHTML(): string {
   <!-- Main Content -->
   <div class="main-content">
     <!-- Top Bar -->
-    <div style="background:var(--card); border-bottom:1px solid rgba(255,255,255,0.05); padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50">
+    <div style="background:rgba(26,15,0,0.95); backdrop-filter:blur(10px); border-bottom:1px solid rgba(251,191,36,0.15); padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; box-shadow:0 2px 15px rgba(249,115,22,0.08)">
       <div style="display:flex; align-items:center; gap:12px">
         <button onclick="toggleSidebar()" style="display:none; background:none; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer" id="menuBtn"><i class="fas fa-bars"></i></button>
-        <div id="pageTitle" style="font-size:1.2rem; font-weight:700; color:#e2e8f0"></div>
+        <div id="pageTitle" style="font-size:1.2rem; font-weight:800; color:#fef3c7"></div>
       </div>
       <div style="display:flex; align-items:center; gap:12px">
         <div style="position:relative">
-          <button onclick="toggleNotifications()" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#94a3b8; width:38px; height:38px; border-radius:8px; cursor:pointer; position:relative">
+          <button onclick="toggleNotifications()" style="background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.25); color:#fbbf24; width:38px; height:38px; border-radius:8px; cursor:pointer; position:relative">
             <i class="fas fa-bell"></i>
             <span id="notifBadge" style="display:none; position:absolute; top:-4px; right:-4px; background:#ef4444; color:white; font-size:10px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center"></span>
           </button>
-          <div id="notifDropdown" style="display:none; position:absolute; right:0; top:46px; width:320px; background:var(--card); border:1px solid rgba(255,255,255,0.1); border-radius:12px; overflow:hidden; z-index:200; box-shadow:0 10px 40px rgba(0,0,0,0.5)">
-            <div style="padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.05); font-weight:600">Notifications</div>
+          <div id="notifDropdown" style="display:none; position:absolute; right:0; top:46px; width:320px; background:var(--card); border:1px solid rgba(251,191,36,0.2); border-radius:14px; overflow:hidden; z-index:200; box-shadow:0 10px 40px rgba(249,115,22,0.25)">
+            <div style="padding:12px 16px; border-bottom:1px solid rgba(251,191,36,0.1); font-weight:700; color:#fbbf24">🔔 Notifications</div>
             <div id="notifList" style="max-height:300px; overflow-y:auto; padding:8px"></div>
           </div>
         </div>
-        <div id="topbarUser" style="font-size:13px; color:#94a3b8"></div>
+        <div id="topbarUser" style="font-size:13px; color:#f97316"></div>
       </div>
     </div>
     <!-- Page Content -->
@@ -304,9 +320,9 @@ function getHTML(): string {
 <div id="loginModal" style="display:none" class="modal-backdrop">
   <div class="modal">
     <div style="text-align:center; margin-bottom:1.5rem">
-      <span style="font-size:2rem">🎬</span>
-      <h2 style="font-weight:800; color:#f59e0b; margin:0.5rem 0 0">Welcome Back</h2>
-      <p style="color:#64748b; font-size:14px">Sign in to Book My Artist</p>
+      <span style="font-size:2.5rem">🎬</span>
+      <h2 style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; margin:0.5rem 0 0; font-size:1.6rem">Welcome Back</h2>
+      <p style="color:#92400e; font-size:14px">Sign in to Book My Artist</p>
     </div>
     <div style="margin-bottom:1rem">
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Email Address</label>
@@ -319,13 +335,13 @@ function getHTML(): string {
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doLogin()">
       <i class="fas fa-sign-in-alt mr-2"></i>Login
     </button>
-    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#64748b">
-      Don't have an account? <a href="#" onclick="showRegister()" style="color:#a78bfa">Register here</a>
+    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#92400e">
+      Don't have an account? <a href="#" onclick="showRegister()" style="color:#fbbf24; font-weight:600">Register here</a>
     </div>
-    <div style="margin-top:1rem; padding:12px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.2); border-radius:8px; font-size:12px; color:#92400e">
-      <strong style="color:#f59e0b">Demo Credentials:</strong><br>
+    <div style="margin-top:1rem; padding:12px; background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.25); border-radius:10px; font-size:12px; color:#a16207">
+      <strong style="color:#fbbf24">Demo Credentials:</strong><br>
       Admin: admin@bookmyartist.in / Admin@123<br>
-      <span style="color:#64748b">Or register as Artist/Organizer</span>
+      <span style="color:#78350f">Or register as Artist/Organizer</span>
     </div>
     <button onclick="closeModal('loginModal')" style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#64748b; font-size:1.2rem; cursor:pointer">✕</button>
   </div>
@@ -334,14 +350,14 @@ function getHTML(): string {
 <div id="registerModal" style="display:none" class="modal-backdrop">
   <div class="modal">
     <div style="text-align:center; margin-bottom:1.5rem">
-      <span style="font-size:2rem">🎭</span>
-      <h2 style="font-weight:800; color:#a78bfa; margin:0.5rem 0 0">Create Account</h2>
+      <span style="font-size:2.5rem">🎭</span>
+      <h2 style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; margin:0.5rem 0 0; font-size:1.6rem">Create Account</h2>
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:1rem">
       <button id="roleArtist" class="tab-btn" onclick="selectRole('artist')">🎭 Artist</button>
       <button id="roleOrganizer" class="tab-btn active" onclick="selectRole('organizer')">🎪 Organizer</button>
     </div>
-    <div id="registerRoleNote" style="background:rgba(124,58,237,0.1); border:1px solid rgba(124,58,237,0.2); border-radius:8px; padding:10px; font-size:12px; color:#a78bfa; margin-bottom:1rem">
+    <div id="registerRoleNote" style="background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.25); border-radius:10px; padding:10px; font-size:12px; color:#fbbf24; margin-bottom:1rem; font-weight:500">
       As an organizer, you can create events and book artists.
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px">
@@ -365,8 +381,8 @@ function getHTML(): string {
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doRegister()">
       <i class="fas fa-user-plus mr-2"></i>Create Account
     </button>
-    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#64748b">
-      Already have account? <a href="#" onclick="showLogin()" style="color:#a78bfa">Login here</a>
+    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#92400e">
+      Already have account? <a href="#" onclick="showLogin()" style="color:#fbbf24; font-weight:600">Login here</a>
     </div>
     <button onclick="closeModal('registerModal')" style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#64748b; font-size:1.2rem; cursor:pointer">✕</button>
   </div>
