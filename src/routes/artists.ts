@@ -1,0 +1,346 @@
+// Artist Routes - Book My Artist
+import { Hono } from 'hono'
+import { Bindings } from '../types'
+import { verifyJWT, getAuthToken } from '../utils/auth'
+
+const artists = new Hono<{ Bindings: Bindings }>()
+
+// Middleware to get current user
+async function getCurrentUser(c: any) {
+  const token = getAuthToken(c.req.header('Authorization'))
+  if (!token) return null
+  return verifyJWT(token, c.env.JWT_SECRET || 'bma_secret_2024')
+}
+
+// GET /api/artists - List all approved artists (public)
+artists.get('/', async (c) => {
+  try {
+    const { category, city, event_type, date, budget_max, search } = c.req.query()
+    
+    let query = `
+      SELECT ap.*, u.name, u.email, u.phone, u.avatar_url,
+        GROUP_CONCAT(DISTINCT ar.event_type || ':' || ar.min_rate || '-' || ar.max_rate) as rates
+      FROM artist_profiles ap
+      JOIN users u ON ap.user_id = u.id
+      LEFT JOIN artist_rates ar ON ar.artist_id = ap.id
+      WHERE ap.approval_status = 'approved' AND u.is_active = 1
+    `
+    const params: any[] = []
+    
+    if (category) { query += ' AND ap.category = ?'; params.push(category) }
+    if (city) { query += ' AND (ap.city LIKE ? OR ap.state LIKE ?)'; params.push(`%${city}%`, `%${city}%`) }
+    if (search) { query += ' AND (u.name LIKE ? OR ap.stage_name LIKE ? OR ap.bio LIKE ?)'; params.push(`%${search}%`, `%${search}%`, `%${search}%`) }
+    
+    // Filter by availability date
+    if (date) {
+      query += ` AND ap.id NOT IN (
+        SELECT artist_id FROM artist_availability WHERE date = ? AND status = 'booked'
+      )`
+      params.push(date)
+    }
+    
+    // Filter by budget
+    if (budget_max && event_type) {
+      query += ` AND ap.id IN (
+        SELECT artist_id FROM artist_rates WHERE event_type = ? AND min_rate <= ?
+      )`
+      params.push(event_type, parseInt(budget_max))
+    }
+    
+    query += ' GROUP BY ap.id ORDER BY ap.is_featured DESC, ap.rating DESC, ap.total_bookings DESC'
+
+    const stmt = c.env.DB.prepare(query)
+    const { results } = await stmt.bind(...params).all()
+    
+    return c.json({ success: true, artists: results })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// GET /api/artists/:id - Get artist profile (public)
+artists.get('/:id', async (c) => {
+  try {
+    const id = c.req.param('id')
+    
+    const profile = await c.env.DB.prepare(`
+      SELECT ap.*, u.name, u.email, u.phone, u.avatar_url
+      FROM artist_profiles ap
+      JOIN users u ON ap.user_id = u.id
+      WHERE ap.id = ? AND ap.approval_status = 'approved'
+    `).bind(id).first<any>()
+
+    if (!profile) return c.json({ error: 'Artist not found' }, 404)
+
+    const [rates, works, availability] = await Promise.all([
+      c.env.DB.prepare('SELECT * FROM artist_rates WHERE artist_id = ?').bind(id).all(),
+      c.env.DB.prepare('SELECT * FROM artist_works WHERE artist_id = ? ORDER BY year DESC').bind(id).all(),
+      c.env.DB.prepare('SELECT * FROM artist_availability WHERE artist_id = ? AND date >= date("now") ORDER BY date ASC LIMIT 90').bind(id).all()
+    ])
+
+    return c.json({
+      success: true,
+      artist: {
+        ...profile,
+        rates: rates.results,
+        works: works.results,
+        availability: availability.results
+      }
+    })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// PUT /api/artists/profile - Update own profile (artist only)
+artists.put('/profile', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const body = await c.req.json()
+    const { stage_name, bio, category, sub_categories, industry, languages, experience_years, city, state, profile_banner_url, portfolio_images, portfolio_videos, social_instagram, social_youtube, social_facebook, social_twitter, imdb_url } = body
+
+    await c.env.DB.prepare(`
+      UPDATE artist_profiles SET
+        stage_name = ?, bio = ?, category = ?, sub_categories = ?, industry = ?,
+        languages = ?, experience_years = ?, city = ?, state = ?,
+        profile_banner_url = ?, portfolio_images = ?, portfolio_videos = ?,
+        social_instagram = ?, social_youtube = ?, social_facebook = ?,
+        social_twitter = ?, imdb_url = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE user_id = ?
+    `).bind(
+      stage_name, bio, category, sub_categories, industry,
+      languages, experience_years, city, state,
+      profile_banner_url, portfolio_images, portfolio_videos,
+      social_instagram, social_youtube, social_facebook,
+      social_twitter, imdb_url, user.userId
+    ).run()
+
+    return c.json({ success: true, message: 'Profile updated successfully' })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// GET /api/artists/my/profile - Get own profile
+artists.get('/my/profile', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare(`
+      SELECT ap.*, u.name, u.email, u.phone, u.avatar_url
+      FROM artist_profiles ap
+      JOIN users u ON ap.user_id = u.id
+      WHERE ap.user_id = ?
+    `).bind(user.userId).first<any>()
+
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const [rates, works, availability] = await Promise.all([
+      c.env.DB.prepare('SELECT * FROM artist_rates WHERE artist_id = ?').bind(profile.id).all(),
+      c.env.DB.prepare('SELECT * FROM artist_works WHERE artist_id = ? ORDER BY year DESC').bind(profile.id).all(),
+      c.env.DB.prepare('SELECT * FROM artist_availability WHERE artist_id = ? AND date >= date("now") ORDER BY date ASC').bind(profile.id).all()
+    ])
+
+    return c.json({
+      success: true,
+      profile: { ...profile, rates: rates.results, works: works.results, availability: availability.results }
+    })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// POST /api/artists/rates - Add/update rate
+artists.post('/rates', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const { event_type, min_rate, max_rate, duration_hours, travel_included, notes } = await c.req.json()
+
+    // Upsert rate
+    await c.env.DB.prepare(`
+      INSERT INTO artist_rates (artist_id, event_type, min_rate, max_rate, duration_hours, travel_included, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(artist_id, event_type) DO UPDATE SET
+        min_rate = excluded.min_rate, max_rate = excluded.max_rate,
+        duration_hours = excluded.duration_hours, travel_included = excluded.travel_included,
+        notes = excluded.notes, updated_at = CURRENT_TIMESTAMP
+    `).bind(profile.id, event_type, min_rate, max_rate, duration_hours || 2, travel_included || 0, notes).run()
+
+    return c.json({ success: true, message: 'Rate updated successfully' })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// DELETE /api/artists/rates/:id - Delete rate
+artists.delete('/rates/:id', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+    
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    await c.env.DB.prepare('DELETE FROM artist_rates WHERE id = ? AND artist_id = ?').bind(c.req.param('id'), profile.id).run()
+    
+    return c.json({ success: true })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// POST /api/artists/works - Add work
+artists.post('/works', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const { title, type, role, year, status, platform, poster_url, trailer_url, description } = await c.req.json()
+
+    const result = await c.env.DB.prepare(`
+      INSERT INTO artist_works (artist_id, title, type, role, year, status, platform, poster_url, trailer_url, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(profile.id, title, type, role, year, status || 'released', platform, poster_url, trailer_url, description).run()
+
+    return c.json({ success: true, id: result.meta.last_row_id, message: 'Work added successfully' })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// PUT /api/artists/works/:id - Update work
+artists.put('/works/:id', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    const { title, type, role, year, status, platform, poster_url, trailer_url, description } = await c.req.json()
+
+    await c.env.DB.prepare(`
+      UPDATE artist_works SET title=?, type=?, role=?, year=?, status=?, platform=?, poster_url=?, trailer_url=?, description=?
+      WHERE id = ? AND artist_id = ?
+    `).bind(title, type, role, year, status, platform, poster_url, trailer_url, description, c.req.param('id'), profile.id).run()
+
+    return c.json({ success: true, message: 'Work updated successfully' })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// DELETE /api/artists/works/:id - Delete work
+artists.delete('/works/:id', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+    
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    await c.env.DB.prepare('DELETE FROM artist_works WHERE id = ? AND artist_id = ?').bind(c.req.param('id'), profile.id).run()
+    
+    return c.json({ success: true })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// POST /api/artists/availability - Set availability (bulk)
+artists.post('/availability', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const { dates } = await c.req.json() // Array of { date, status, note }
+
+    for (const item of dates) {
+      await c.env.DB.prepare(`
+        INSERT INTO artist_availability (artist_id, date, status, note)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(artist_id, date) DO UPDATE SET status = excluded.status, note = excluded.note
+      `).bind(profile.id, item.date, item.status || 'available', item.note || null).run()
+    }
+
+    return c.json({ success: true, message: 'Availability updated' })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// GET /api/artists/bookings/my - Get artist's booking requests
+artists.get('/bookings/my', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const { results } = await c.env.DB.prepare(`
+      SELECT br.*, e.title as event_title, e.event_date, e.event_type, e.venue, e.city,
+             u.name as organizer_name, u.phone as organizer_phone, u.email as organizer_email
+      FROM booking_requests br
+      JOIN events e ON br.event_id = e.id
+      JOIN users u ON br.organizer_id = u.id
+      WHERE br.artist_id = ?
+      ORDER BY br.created_at DESC
+    `).bind(profile.id).all()
+
+    return c.json({ success: true, bookings: results })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// PUT /api/artists/bookings/:id/respond - Accept/Reject booking
+artists.put('/bookings/:id/respond', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    const { status, note } = await c.req.json() // status: 'accepted' or 'rejected'
+
+    if (!['accepted', 'rejected'].includes(status)) {
+      return c.json({ error: 'Status must be accepted or rejected' }, 400)
+    }
+
+    const booking = await c.env.DB.prepare('SELECT * FROM booking_requests WHERE id = ? AND artist_id = ?').bind(c.req.param('id'), profile.id).first<any>()
+    if (!booking) return c.json({ error: 'Booking not found' }, 404)
+
+    await c.env.DB.prepare(`
+      UPDATE booking_requests SET status = ?, artist_response_note = ?, responded_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).bind(status, note || null, booking.id).run()
+
+    // Notify organizer
+    await c.env.DB.prepare(`
+      INSERT INTO notifications (user_id, title, message, type, link)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(
+      booking.organizer_id,
+      status === 'accepted' ? '🎉 Artist Accepted Your Request!' : 'Artist Declined Request',
+      status === 'accepted' 
+        ? `Great news! Your booking request has been accepted. You can now confirm and make payment.`
+        : `The artist has declined your booking request. ${note || ''}`,
+      status === 'accepted' ? 'success' : 'warning',
+      `/events/${booking.event_id}`
+    ).run()
+
+    return c.json({ success: true, message: `Booking ${status} successfully` })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+export default artists
