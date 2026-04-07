@@ -276,6 +276,55 @@ admin.get('/events', async (c) => {
   }
 })
 
+// PUT /api/admin/artists/:id/reset-password - Reset artist password
+admin.put('/artists/:id/reset-password', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const artistId = c.req.param('id')
+    const { new_password } = await c.req.json()
+
+    if (!new_password || new_password.length < 6) {
+      return c.json({ error: 'New password must be at least 6 characters' }, 400)
+    }
+
+    // Check if user exists
+    const targetUser = await c.env.DB.prepare(
+      'SELECT id, name, email FROM users WHERE id = ?'
+    ).bind(artistId).first<any>()
+
+    if (!targetUser) return c.json({ error: 'User not found' }, 404)
+
+    // Hash the new password
+    const { hashPassword } = await import('../utils/auth')
+    const hashed = await hashPassword(new_password)
+
+    // Update password
+    await c.env.DB.prepare(
+      'UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).bind(hashed, artistId).run()
+
+    // Notify the artist
+    await c.env.DB.prepare(`
+      INSERT INTO notifications (user_id, title, message, type)
+      VALUES (?, ?, ?, ?)
+    `).bind(
+      parseInt(artistId),
+      '🔐 Password Reset by Admin',
+      'Your account password has been reset by the administrator. Please login with your new password and change it immediately.',
+      'warning'
+    ).run()
+
+    return c.json({
+      success: true,
+      message: `Password reset successfully for ${targetUser.name} (${targetUser.email})`
+    })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
 // GET /api/admin/notifications - Admin notifications
 admin.get('/notifications', async (c) => {
   try {

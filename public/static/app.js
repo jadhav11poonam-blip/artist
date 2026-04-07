@@ -365,6 +365,7 @@ async function renderAllArtists() {
             ${a.is_featured ? '<span class="badge" style="background:rgba(245,158,11,0.2);color:#f59e0b"><i class="fas fa-star mr-1"></i>Featured</span>' : ''}
             ${a.approval_status==='pending' ? `<button class="btn-success" style="padding:4px 12px;font-size:12px" onclick="approveArtist(${a.user_id})">Approve</button>` : ''}
             <button onclick="toggleFeatured(${a.user_id})" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">${a.is_featured?'Unfeature':'Feature'}</button>
+            <button onclick="showResetPasswordModal(${a.user_id},'${(a.name||'').replace(/'/g,"\\'")} (${(a.email||'')})')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600"><i class="fas fa-key mr-1"></i>Reset Password</button>
           </div>
         </div>
       `).join('')}
@@ -375,6 +376,74 @@ async function renderAllArtists() {
 async function toggleFeatured(userId) {
   const res = await api('PUT', `/api/admin/artists/${userId}/feature`);
   if (res.success) { notify('Updated!'); renderAllArtists(); }
+}
+
+// ---- Reset Artist Password (Admin) ----
+function showResetPasswordModal(userId, artistLabel) {
+  // Remove old modal if exists
+  const old = document.getElementById('resetPwdModal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'resetPwdModal';
+  modal.className = 'modal-backdrop';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:420px">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div style="font-size:2.5rem;margin-bottom:0.5rem">🔐</div>
+        <h2 style="font-weight:900;background:linear-gradient(135deg,#ef4444,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0;font-size:1.4rem">Reset Password</h2>
+        <p style="color:#92400e;font-size:13px;margin-top:6px">Artist: <strong style="color:#fbbf24">${artistLabel}</strong></p>
+      </div>
+      <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:12px;font-size:12px;color:#fca5a5;margin-bottom:1.2rem">
+        <i class="fas fa-exclamation-triangle mr-1"></i>
+        हा artist चा password तुम्ही set करणार आहात. Artist ला नवीन password सांगणे आवश्यक आहे.
+      </div>
+      <div style="margin-bottom:1rem">
+        <label style="font-size:13px;color:#94a3b8;display:block;margin-bottom:6px">New Password <span style="color:#ef4444">*</span></label>
+        <input type="text" id="resetPwdInput" class="bma-input" placeholder="नवीन password टाका (min 6 chars)" autocomplete="off">
+      </div>
+      <div style="margin-bottom:1.5rem">
+        <label style="font-size:13px;color:#94a3b8;display:block;margin-bottom:6px">Confirm Password <span style="color:#ef4444">*</span></label>
+        <input type="text" id="resetPwdConfirm" class="bma-input" placeholder="Confirm password" autocomplete="off">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn-outline" onclick="document.getElementById('resetPwdModal').remove()">
+          <i class="fas fa-times mr-1"></i>Cancel
+        </button>
+        <button class="btn-danger" onclick="doResetArtistPassword(${userId})" style="background:linear-gradient(135deg,#ef4444,#dc2626)">
+          <i class="fas fa-key mr-1"></i>Reset Password
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  setTimeout(() => document.getElementById('resetPwdInput')?.focus(), 100);
+}
+
+async function doResetArtistPassword(userId) {
+  const newPwd = document.getElementById('resetPwdInput')?.value?.trim();
+  const confirmPwd = document.getElementById('resetPwdConfirm')?.value?.trim();
+
+  if (!newPwd || newPwd.length < 6) {
+    return notify('Password कमीत कमी 6 characters असणे आवश्यक आहे!', 'error');
+  }
+  if (newPwd !== confirmPwd) {
+    return notify('दोन्ही passwords जुळत नाहीत!', 'error');
+  }
+
+  const btn = document.querySelector('#resetPwdModal .btn-danger');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Resetting...'; }
+
+  const res = await api('PUT', `/api/admin/artists/${userId}/reset-password`, { new_password: newPwd });
+
+  if (res.success) {
+    document.getElementById('resetPwdModal')?.remove();
+    notify('✅ ' + res.message, 'success');
+  } else {
+    notify(res.error || 'Password reset failed', 'error');
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-key mr-1"></i>Reset Password'; }
+  }
 }
 
 // ---- Admin Events ----
