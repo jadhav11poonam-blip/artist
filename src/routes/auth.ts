@@ -8,7 +8,7 @@ const auth = new Hono<{ Bindings: Bindings }>()
 // POST /api/auth/register - Register new user (artist or organizer)
 auth.post('/register', async (c) => {
   try {
-    const { email, password, name, phone, role } = await c.req.json()
+    const { email, password, name, phone, role, referral_code } = await c.req.json()
     
     if (!email || !password || !name || !role) {
       return c.json({ error: 'Email, password, name and role are required' }, 400)
@@ -27,11 +27,21 @@ auth.post('/register', async (c) => {
       return c.json({ error: 'Email already registered' }, 409)
     }
 
+    // Find referrer if referral_code provided
+    let referrerId: number | null = null
+    if (referral_code) {
+      const referrer = await c.env.DB.prepare('SELECT id FROM users WHERE referral_code = ?').bind(referral_code.trim().toUpperCase()).first<any>()
+      if (referrer) referrerId = referrer.id
+    }
+
+    // Generate unique referral code for new user
+    const newReferralCode = 'BMA' + Math.random().toString(36).substring(2, 8).toUpperCase()
+
     const hash = await hashPassword(password)
     
     const result = await c.env.DB.prepare(
-      'INSERT INTO users (email, password_hash, role, name, phone) VALUES (?, ?, ?, ?, ?)'
-    ).bind(email, hash, role, name, phone || null).run()
+      'INSERT INTO users (email, password_hash, role, name, phone, referral_code, referred_by) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(email, hash, role, name, phone || null, newReferralCode, referrerId).run()
 
     const userId = result.meta.last_row_id
 
@@ -46,10 +56,22 @@ auth.post('/register', async (c) => {
         'INSERT INTO notifications (user_id, title, message, type, link) VALUES (1, ?, ?, ?, ?)'
       ).bind(
         'New Artist Registration',
-        `${name} has registered as an artist and is awaiting approval.`,
+        `${name} has registered as an artist and is awaiting approval.${referrerId ? ` (Referred by user #${referrerId})` : ''}`,
         'info',
         `/admin/artists/${userId}`
       ).run()
+
+      // Notify referrer if any
+      if (referrerId) {
+        await c.env.DB.prepare(
+          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)'
+        ).bind(
+          referrerId,
+          '🎉 New Artist Joined via Your Referral!',
+          `${name} has registered as an artist using your referral link! You'll earn 2% commission on every event they complete on our platform.`,
+          'success'
+        ).run()
+      }
     }
 
     const token = await createJWT(

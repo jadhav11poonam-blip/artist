@@ -249,6 +249,41 @@ admin.put('/payments/:id/release', async (c) => {
         `₹${payment.artist_amount.toLocaleString()} has been released to your account (90% of total ₹${payment.total_amount.toLocaleString()}).`,
         'success'
       ).run()
+
+      // ---- Referral Commission (2%) ----
+      // Check if this artist was referred by someone
+      const artistUser = await c.env.DB.prepare(
+        'SELECT id, referred_by FROM users WHERE id = ?'
+      ).bind(artistProfile.user_id).first<any>()
+
+      if (artistUser && artistUser.referred_by) {
+        const commissionAmount = Math.floor(payment.total_amount * 0.02) // 2% of total
+
+        // Create referral commission record
+        await c.env.DB.prepare(`
+          INSERT INTO referral_commissions
+            (referrer_id, referred_user_id, payment_id, event_id, total_event_amount, commission_rate, commission_amount, status)
+          VALUES (?, ?, ?, ?, ?, 2.0, ?, 'pending')
+        `).bind(
+          artistUser.referred_by,
+          artistUser.id,
+          payment.id,
+          payment.event_id,
+          payment.total_amount,
+          commissionAmount
+        ).run()
+
+        // Notify referrer
+        await c.env.DB.prepare(`
+          INSERT INTO notifications (user_id, title, message, type)
+          VALUES (?, ?, ?, ?)
+        `).bind(
+          artistUser.referred_by,
+          '🎁 Referral Commission Earned!',
+          `You earned ₹${commissionAmount.toLocaleString()} (2%) referral commission from an event completed by your referred artist! Total event value: ₹${payment.total_amount.toLocaleString()}.`,
+          'success'
+        ).run()
+      }
     }
 
     return c.json({ success: true, message: 'Payment released to artist successfully!' })
@@ -320,6 +355,63 @@ admin.put('/artists/:id/reset-password', async (c) => {
       success: true,
       message: `Password reset successfully for ${targetUser.name} (${targetUser.email})`
     })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// GET /api/admin/referrals - All referral commissions
+admin.get('/referrals', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const { results } = await c.env.DB.prepare(`
+      SELECT rc.*,
+             ru.name as referrer_name, ru.email as referrer_email,
+             rdu.name as referred_name,
+             e.title as event_title, e.event_date
+      FROM referral_commissions rc
+      JOIN users ru ON rc.referrer_id = ru.id
+      JOIN users rdu ON rc.referred_user_id = rdu.id
+      JOIN events e ON rc.event_id = e.id
+      ORDER BY rc.created_at DESC
+    `).all()
+
+    const totalPending = results.reduce((sum: number, r: any) => r.status === 'pending' ? sum + r.commission_amount : sum, 0)
+    const totalPaid = results.reduce((sum: number, r: any) => r.status === 'paid' ? sum + r.commission_amount : sum, 0)
+
+    return c.json({ success: true, commissions: results, total_pending: totalPending, total_paid: totalPaid })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// PUT /api/admin/referrals/:id/pay - Mark referral commission as paid
+admin.put('/referrals/:id/pay', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const comm = await c.env.DB.prepare('SELECT * FROM referral_commissions WHERE id = ?').bind(c.req.param('id')).first<any>()
+    if (!comm) return c.json({ error: 'Commission not found' }, 404)
+    if (comm.status === 'paid') return c.json({ error: 'Already paid' }, 400)
+
+    await c.env.DB.prepare(
+      "UPDATE referral_commissions SET status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+    ).bind(c.req.param('id')).run()
+
+    await c.env.DB.prepare(`
+      INSERT INTO notifications (user_id, title, message, type)
+      VALUES (?, ?, ?, ?)
+    `).bind(
+      comm.referrer_id,
+      '✅ Referral Commission Paid!',
+      `₹${comm.commission_amount.toLocaleString()} referral commission has been paid to your account!`,
+      'success'
+    ).run()
+
+    return c.json({ success: true, message: `₹${comm.commission_amount} referral commission marked as paid!` })
   } catch (e: any) {
     return c.json({ error: e.message }, 500)
   }

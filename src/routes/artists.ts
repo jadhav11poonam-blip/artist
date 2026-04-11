@@ -99,18 +99,25 @@ artists.put('/profile', async (c) => {
     if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
 
     const body = await c.req.json()
-    const { stage_name, bio, category, sub_categories, industry, languages, experience_years, city, state, profile_banner_url, portfolio_images, portfolio_videos, social_instagram, social_youtube, social_facebook, social_twitter, imdb_url } = body
+    const { stage_name, bio, category, sub_categories, industry, industries, languages, experience_years, city, state, profile_banner_url, portfolio_images, portfolio_videos, social_instagram, social_youtube, social_facebook, social_twitter, imdb_url } = body
+
+    // Support both single industry (legacy) and multiple industries (new)
+    const industriesJson = industries && Array.isArray(industries) && industries.length > 0
+      ? JSON.stringify(industries)
+      : (industry ? JSON.stringify([industry]) : null)
 
     await c.env.DB.prepare(`
       UPDATE artist_profiles SET
         stage_name = ?, bio = ?, category = ?, sub_categories = ?, industry = ?,
-        languages = ?, experience_years = ?, city = ?, state = ?,
+        industries = ?, languages = ?, experience_years = ?, city = ?, state = ?,
         profile_banner_url = ?, portfolio_images = ?, portfolio_videos = ?,
         social_instagram = ?, social_youtube = ?, social_facebook = ?,
         social_twitter = ?, imdb_url = ?, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ?
     `).bind(
-      stage_name, bio, category, sub_categories, industry,
+      stage_name, bio, category, sub_categories,
+      industries && industries.length > 0 ? industries[0] : industry,
+      industriesJson,
       languages, experience_years, city, state,
       profile_banner_url, portfolio_images, portfolio_videos,
       social_instagram, social_youtube, social_facebook,
@@ -338,6 +345,61 @@ artists.put('/bookings/:id/respond', async (c) => {
     ).run()
 
     return c.json({ success: true, message: `Booking ${status} successfully` })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// GET /api/artists/referral/info - Get my referral info + earnings
+artists.get('/referral/info', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    // Get referral code
+    const me = await c.env.DB.prepare('SELECT id, name, referral_code FROM users WHERE id = ?').bind(user.userId).first<any>()
+    if (!me) return c.json({ error: 'User not found' }, 404)
+
+    // Generate referral code if missing
+    if (!me.referral_code) {
+      const code = 'BMA' + Math.random().toString(36).substring(2, 8).toUpperCase()
+      await c.env.DB.prepare('UPDATE users SET referral_code = ? WHERE id = ?').bind(code, user.userId).run()
+      me.referral_code = code
+    }
+
+    // Count artists referred by me
+    const referred = await c.env.DB.prepare(`
+      SELECT u.id, u.name, u.email, u.created_at,
+             ap.approval_status, ap.stage_name
+      FROM users u
+      LEFT JOIN artist_profiles ap ON ap.user_id = u.id
+      WHERE u.referred_by = ?
+    `).bind(user.userId).all()
+
+    // Referral commissions
+    const commissions = await c.env.DB.prepare(`
+      SELECT rc.*, e.title as event_title, e.event_date,
+             ru.name as referred_artist_name
+      FROM referral_commissions rc
+      JOIN events e ON rc.event_id = e.id
+      JOIN users ru ON rc.referred_user_id = ru.id
+      WHERE rc.referrer_id = ?
+      ORDER BY rc.created_at DESC
+    `).bind(user.userId).all()
+
+    const totalEarned = commissions.results.filter((c: any) => c.status === 'paid')
+      .reduce((sum: number, c: any) => sum + (c.commission_amount || 0), 0)
+    const totalPending = commissions.results.filter((c: any) => c.status === 'pending')
+      .reduce((sum: number, c: any) => sum + (c.commission_amount || 0), 0)
+
+    return c.json({
+      success: true,
+      referral_code: me.referral_code,
+      referred_artists: referred.results,
+      commissions: commissions.results,
+      total_earned: totalEarned,
+      total_pending: totalPending
+    })
   } catch (e: any) {
     return c.json({ error: e.message }, 500)
   }

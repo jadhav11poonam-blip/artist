@@ -45,6 +45,12 @@ function showRegister(role) {
   closeModal('loginModal');
   document.getElementById('registerModal').style.display = 'flex';
   if (role) selectRole(role);
+  // Auto-fill referral code from URL if present
+  const urlRef = new URLSearchParams(window.location.search).get('ref');
+  if (urlRef) {
+    const inp = document.getElementById('refCodeInput');
+    if (inp) { inp.value = urlRef.toUpperCase(); inp.style.borderColor = 'rgba(249,115,22,0.6)'; }
+  }
 }
 function selectRole(role) {
   selectedRole = role;
@@ -76,7 +82,13 @@ async function doRegister() {
   const phone = document.getElementById('regPhone').value.trim();
   const password = document.getElementById('regPassword').value;
   if (!name || !email || !password) return notify('All fields required', 'error');
-  const res = await api('POST', '/api/auth/register', { name, email, phone, password, role: selectedRole });
+
+  // Read referral code from URL or input
+  const urlRef = new URLSearchParams(window.location.search).get('ref') || '';
+  const inputRef = document.getElementById('refCodeInput') ? document.getElementById('refCodeInput').value.trim() : '';
+  const referral_code = (inputRef || urlRef).toUpperCase();
+
+  const res = await api('POST', '/api/auth/register', { name, email, phone, password, role: selectedRole, referral_code: referral_code || undefined });
   if (res.error) return notify(res.error, 'error');
   localStorage.setItem('bma_token', res.token);
   localStorage.setItem('bma_user', JSON.stringify(res.user));
@@ -132,6 +144,7 @@ function setupSidebar() {
       { icon: 'fa-users', label: 'All Artists', fn: 'renderAllArtists' },
       { icon: 'fa-calendar-alt', label: 'All Events', fn: 'renderAdminEvents' },
       { icon: 'fa-money-bill-wave', label: 'Payments', fn: 'renderAdminPayments' },
+      { icon: 'fa-share-alt', label: 'Referral Commissions', fn: 'renderAdminReferrals' },
       { icon: 'fa-user-friends', label: 'Users', fn: 'renderAdminUsers' },
     ],
     artist: [
@@ -142,6 +155,7 @@ function setupSidebar() {
       { icon: 'fa-tags', label: 'My Rates', fn: 'renderArtistRates' },
       { icon: 'fa-handshake', label: 'Bookings', fn: 'renderArtistBookings' },
       { icon: 'fa-rupee-sign', label: 'Payments', fn: 'renderArtistPayments' },
+      { icon: 'fa-share-alt', label: 'Refer & Earn', fn: 'renderArtistReferral' },
     ],
     organizer: [
       { icon: 'fa-tachometer-alt', label: 'Dashboard', fn: 'renderOrganizerDashboard' },
@@ -446,6 +460,192 @@ async function doResetArtistPassword(userId) {
   }
 }
 
+// ---- Admin Referral Commissions ----
+async function renderAdminReferrals() {
+  setPage('Referral Commissions');
+  document.getElementById('pageContent').innerHTML = '<div style="text-align:center;padding:3rem"><i class="fas fa-spinner fa-spin" style="font-size:2rem;color:#f97316"></i></div>';
+  const res = await api('GET', '/api/admin/referrals');
+  const commissions = res.commissions || [];
+  const pendingAmt = res.total_pending || 0;
+  const paidAmt = res.total_paid || 0;
+
+  document.getElementById('pageContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem">
+      ${statCard('Total Commissions', commissions.length, 'fa-share-alt', '#f97316')}
+      ${statCard('Pending Payout', '₹' + fmtNum(pendingAmt), 'fa-clock', '#fbbf24')}
+      ${statCard('Total Paid', '₹' + fmtNum(paidAmt), 'fa-check-circle', '#10b981')}
+    </div>
+    <div style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between">
+      <h3 style="font-weight:700;color:#fef3c7"><i class="fas fa-share-alt mr-2" style="color:#f97316"></i>All Referral Commissions (2% per event)</h3>
+    </div>
+    <div style="display:grid;gap:10px">
+      ${commissions.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No referral commissions yet.<br><small>Artists can refer other artists using their unique referral link.</small></div>' :
+        commissions.map(r => `
+          <div class="bma-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <div>
+              <div style="font-weight:700;color:#fef3c7">
+                <i class="fas fa-user-plus mr-1" style="color:#f97316"></i>
+                ${r.referrer_name} <span style="color:#64748b;font-size:12px">(${r.referrer_email})</span>
+              </div>
+              <div style="font-size:13px;color:#92400e;margin-top:4px">
+                Referred: <strong style="color:#fbbf24">${r.referred_name}</strong> · Event: <span style="color:#94a3b8">${r.event_title || 'N/A'}</span>
+              </div>
+              <div style="font-size:12px;color:#64748b;margin-top:2px">
+                Event Value: ₹${fmtNum(r.total_event_amount)} · Rate: ${r.commission_rate}% · Date: ${r.event_date || ''}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="text-align:right">
+                <div style="font-size:1.3rem;font-weight:900;background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">₹${fmtNum(r.commission_amount)}</div>
+                <span class="badge ${r.status==='paid'?'badge-approved':'badge-pending'}">${r.status}</span>
+              </div>
+              ${r.status === 'pending' ? `
+                <button class="btn-success" style="padding:6px 14px;font-size:13px" onclick="payReferralCommission(${r.id})">
+                  <i class="fas fa-paper-plane mr-1"></i>Mark Paid
+                </button>` : `<i class="fas fa-check-circle" style="color:#10b981;font-size:1.5rem"></i>`}
+            </div>
+          </div>`).join('')}
+    </div>
+  `;
+}
+
+async function payReferralCommission(id) {
+  const res = await api('PUT', `/api/admin/referrals/${id}/pay`);
+  if (res.success) { notify('✅ ' + res.message, 'success'); renderAdminReferrals(); }
+  else notify(res.error || 'Failed', 'error');
+}
+
+// ---- Artist Referral & Earn ----
+async function renderArtistReferral() {
+  setPage('Refer & Earn');
+  document.getElementById('pageContent').innerHTML = '<div style="text-align:center;padding:3rem"><i class="fas fa-spinner fa-spin" style="font-size:2rem;color:#f97316"></i></div>';
+  const res = await api('GET', '/api/artists/referral/info');
+  if (res.error) return (document.getElementById('pageContent').innerHTML = '<div class="bma-card" style="padding:2rem;text-align:center;color:#ef4444">' + res.error + '</div>');
+
+  const code = res.referral_code || '';
+  const referralLink = window.location.origin + '/?ref=' + code;
+  const referred = res.referred_artists || [];
+  const commissions = res.commissions || [];
+  const totalEarned = res.total_earned || 0;
+  const totalPending = res.total_pending || 0;
+
+  document.getElementById('pageContent').innerHTML = `
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem">
+      ${statCard('Artists Referred', referred.length, 'fa-user-plus', '#f97316')}
+      ${statCard('Commission Earned', '₹' + fmtNum(totalEarned), 'fa-check-circle', '#10b981')}
+      ${statCard('Pending Payout', '₹' + fmtNum(totalPending), 'fa-clock', '#fbbf24')}
+      ${statCard('Commission Rate', '2% per event', 'fa-percent', '#fb923c')}
+    </div>
+
+    <!-- Referral Link Card -->
+    <div class="bma-card gradient-border" style="padding:2rem;margin-bottom:1.5rem">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.5rem">
+        <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:1.5rem">🔗</div>
+        <div>
+          <h3 style="font-weight:800;font-size:1.2rem;color:#fef3c7;margin:0">तुमचा Referral Link</h3>
+          <p style="color:#92400e;font-size:13px;margin:4px 0 0">हा link share करा आणि प्रत्येक event वर <strong style="color:#fbbf24">2% commission</strong> मिळवा!</p>
+        </div>
+      </div>
+
+      <!-- Referral Code -->
+      <div style="background:rgba(249,115,22,0.08);border:1px solid rgba(251,191,36,0.3);border-radius:12px;padding:1rem;margin-bottom:1rem">
+        <div style="font-size:12px;color:#92400e;margin-bottom:6px;font-weight:600">तुमचा Referral Code</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:1.8rem;font-weight:900;letter-spacing:4px;background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">${code}</div>
+          <button onclick="copyToClipboard('${code}','code')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">
+            <i class="fas fa-copy mr-1"></i>Copy Code
+          </button>
+        </div>
+      </div>
+
+      <!-- Full Link -->
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem;margin-bottom:1.2rem">
+        <div style="font-size:12px;color:#92400e;margin-bottom:6px;font-weight:600">Full Referral Link</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="font-size:13px;color:#94a3b8;word-break:break-all;flex:1;font-family:monospace">${referralLink}</div>
+          <button onclick="copyToClipboard('${referralLink}','link')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap">
+            <i class="fas fa-copy mr-1"></i>Copy Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Share Buttons -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button onclick="shareWhatsApp('${referralLink}')" style="background:rgba(37,211,102,0.15);border:1px solid rgba(37,211,102,0.3);color:#25d366;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px">
+          <i class="fab fa-whatsapp mr-2"></i>WhatsApp वर Share करा
+        </button>
+        <button onclick="copyToClipboard('${referralLink}','link')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px">
+          <i class="fas fa-link mr-2"></i>Link Copy करा
+        </button>
+      </div>
+
+      <!-- How it Works -->
+      <div style="margin-top:1.5rem;padding:1rem;background:rgba(249,115,22,0.06);border-radius:10px;border:1px solid rgba(251,191,36,0.15)">
+        <div style="font-weight:700;color:#fbbf24;margin-bottom:8px"><i class="fas fa-info-circle mr-1"></i>कसे काम करते?</div>
+        <div style="font-size:13px;color:#92400e;line-height:1.8">
+          1️⃣ वरील link/code इतर artists ना share करा<br>
+          2️⃣ ते तुमच्या link वरून register करतात<br>
+          3️⃣ ते आमच्या platform वरून event complete करतात<br>
+          4️⃣ तुम्हाला <strong style="color:#fbbf24">त्या event च्या total value च्या 2% commission</strong> मिळते<br>
+          5️⃣ हे प्रत्येक event साठी lifetime मिळत राहते! 🎉
+        </div>
+      </div>
+    </div>
+
+    <!-- Referred Artists -->
+    <div class="bma-card" style="padding:1.5rem;margin-bottom:1.5rem">
+      <h3 style="font-weight:700;color:#fef3c7;margin-bottom:1rem"><i class="fas fa-users mr-2" style="color:#f97316"></i>तुम्ही Refer केलेले Artists (${referred.length})</h3>
+      ${referred.length === 0 ? '<div style="text-align:center;color:#64748b;padding:1rem">अजून कोणी join केले नाही. तुमचा referral link share करा!</div>' :
+        referred.map(r => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">${r.name?r.name[0]:''}</div>
+              <div>
+                <div style="font-weight:600;color:#fef3c7">${r.name} ${r.stage_name?'<span style="color:#92400e;font-size:12px">('+r.stage_name+')</span>':''}</div>
+                <div style="font-size:12px;color:#64748b">${r.email} · Joined: ${new Date(r.created_at).toLocaleDateString('en-IN')}</div>
+              </div>
+            </div>
+            <span class="badge badge-${r.approval_status==='approved'?'approved':'pending'}">${r.approval_status||'pending'}</span>
+          </div>`).join('')}
+    </div>
+
+    <!-- Commission History -->
+    <div class="bma-card" style="padding:1.5rem">
+      <h3 style="font-weight:700;color:#fef3c7;margin-bottom:1rem"><i class="fas fa-history mr-2" style="color:#10b981"></i>Commission History</h3>
+      ${commissions.length === 0 ? '<div style="text-align:center;color:#64748b;padding:1rem">अजून कोणतेही commissions नाहीत.<br><small>तुमच्या referred artists चे events complete झाल्यावर येईल.</small></div>' :
+        commissions.map(c => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div>
+              <div style="font-weight:600;color:#fef3c7">${c.event_title}</div>
+              <div style="font-size:12px;color:#64748b">${c.referred_artist_name} · ${c.event_date} · Event Value: ₹${fmtNum(c.total_event_amount)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:800;font-size:1.1rem;color:#10b981">+₹${fmtNum(c.commission_amount)}</div>
+              <span class="badge ${c.status==='paid'?'badge-approved':'badge-pending'}">${c.status}</span>
+            </div>
+          </div>`).join('')}
+    </div>
+  `;
+}
+
+function copyToClipboard(text, type) {
+  navigator.clipboard.writeText(text).then(() => {
+    notify(type === 'code' ? '✅ Referral code copied!' : '✅ Referral link copied!', 'success');
+  }).catch(() => {
+    // Fallback
+    const el = document.createElement('textarea');
+    el.value = text; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+    notify('✅ Copied!', 'success');
+  });
+}
+
+function shareWhatsApp(link) {
+  const msg = encodeURIComponent('🎬 Book My Artist वर join व्हा!\n\nमाझ्या referral link वरून register करा आणि India च्या premier artist booking platform वर तुमचे events book करा.\n\n👉 ' + link + '\n\n#BookMyArtist #ArtistBooking');
+  window.open('https://wa.me/?text=' + msg, '_blank');
+}
+
 // ---- Admin Events ----
 async function renderAdminEvents() {
   setPage('All Events');
@@ -609,10 +809,40 @@ async function renderArtistProfile() {
             ${['actor','singer','dancer','comedian','anchor','band','other'].map(c => `<option value="${c}" ${p.category===c?'selected':''}>${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('')}
           </select>
         </div>
-        <div><label class="lbl">Industry</label>
-          <select id="pIndustry" class="bma-input">
-            ${['bollywood','marathi','punjabi','south','multi','other'].map(i => `<option value="${i}" ${p.industry===i?'selected':''}>${i.charAt(0).toUpperCase()+i.slice(1)}</option>`).join('')}
-          </select>
+        <div style="grid-column:1/-1"><label class="lbl">Industries <span style="color:#f97316;font-size:11px">(एकापेक्षा जास्त select करता येतात)</span></label>
+          <div id="pIndustriesBox" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.2);border-radius:10px;">
+            ${(()=>{
+              const ALL_INDUSTRIES = [
+                {v:'bollywood', l:'🎬 Bollywood'},
+                {v:'marathi', l:'🎭 Marathi'},
+                {v:'punjabi', l:'🎵 Punjabi'},
+                {v:'south', l:'🌴 South (Tamil/Telugu/Kannada/Malayalam)'},
+                {v:'bhojpuri', l:'🎤 Bhojpuri'},
+                {v:'gujarati', l:'🪗 Gujarati'},
+                {v:'rajasthani', l:'🏜️ Rajasthani'},
+                {v:'odia', l:'🎨 Odia'},
+                {v:'bengali', l:'🎼 Bengali'},
+                {v:'assamese', l:'🌿 Assamese'},
+                {v:'tv', l:'📺 TV / Daily Soap'},
+                {v:'web', l:'💻 Web Series / OTT'},
+                {v:'theater', l:'🎪 Theater / Natak'},
+                {v:'corporate', l:'🏢 Corporate Events'},
+                {v:'multi', l:'🌐 Multi Industry'},
+                {v:'other', l:'✨ Other'},
+              ];
+              // Parse saved industries
+              let saved = [];
+              try { saved = p.industries ? JSON.parse(p.industries) : (p.industry ? [p.industry] : []); } catch(e){}
+              return ALL_INDUSTRIES.map(ind => {
+                const checked = saved.includes(ind.v);
+                return \`<label style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;border:1px solid \${checked?'rgba(249,115,22,0.6)':'rgba(255,255,255,0.1)'};background:\${checked?'rgba(249,115,22,0.15)':'transparent'};transition:all 0.2s;color:\${checked?'#fb923c':'#94a3b8'}" onclick="toggleIndustry('\${ind.v}',this)">
+                  <input type="checkbox" id="ind_\${ind.v}" value="\${ind.v}" \${checked?'checked':''} style="display:none">
+                  \${ind.l}
+                </label>\`;
+              }).join('');
+            })()}
+          </div>
+          <div style="font-size:11px;color:#92400e;margin-top:4px"><i class="fas fa-info-circle mr-1"></i>Orange highlight म्हणजे selected. Click करून toggle करा.</div>
         </div>
         <div><label class="lbl">Experience (Years)</label><input id="pExp" class="bma-input" type="number" value="${p.experience_years||0}"></div>
         <div><label class="lbl">City</label><input id="pCity" class="bma-input" value="${p.city||''}" placeholder="Mumbai"></div>
@@ -635,12 +865,33 @@ async function renderArtistProfile() {
   `;
 }
 
+function toggleIndustry(val, labelEl) {
+  const cb = document.getElementById('ind_' + val);
+  if (!cb) return;
+  cb.checked = !cb.checked;
+  if (cb.checked) {
+    labelEl.style.border = '1px solid rgba(249,115,22,0.6)';
+    labelEl.style.background = 'rgba(249,115,22,0.15)';
+    labelEl.style.color = '#fb923c';
+  } else {
+    labelEl.style.border = '1px solid rgba(255,255,255,0.1)';
+    labelEl.style.background = 'transparent';
+    labelEl.style.color = '#94a3b8';
+  }
+}
+
 async function saveArtistProfile() {
   const langs = document.getElementById('pLangs').value.split(',').map(l => l.trim()).filter(Boolean);
+  // Collect selected industries from checkboxes
+  const industryCheckboxes = document.querySelectorAll('#pIndustriesBox input[type="checkbox"]:checked');
+  const industries = Array.from(industryCheckboxes).map(cb => cb.value);
+  if (industries.length === 0) return notify('कमीत कमी एक Industry select करा!', 'error');
+
   const data = {
     stage_name: document.getElementById('pStageName').value,
     category: document.getElementById('pCategory').value,
-    industry: document.getElementById('pIndustry').value,
+    industry: industries[0], // primary (backward compat)
+    industries: industries,  // all selected
     experience_years: parseInt(document.getElementById('pExp').value) || 0,
     city: document.getElementById('pCity').value,
     state: document.getElementById('pState').value,
@@ -652,7 +903,7 @@ async function saveArtistProfile() {
     imdb_url: document.getElementById('pIMDB').value
   };
   const res = await api('PUT', '/api/artists/profile', data);
-  if (res.success) { notify('Profile saved!', 'success'); renderArtistDashboard(); }
+  if (res.success) { notify('✅ Profile saved! Industries: ' + industries.join(', '), 'success'); renderArtistDashboard(); }
   else notify(res.error || 'Failed to save', 'error');
 }
 
@@ -1597,6 +1848,11 @@ window.addEventListener('load', () => {
       initApp();
     } else {
       showApp('landingPage');
+      // Auto-open register modal if ?ref= present in URL
+      const urlRef = new URLSearchParams(window.location.search).get('ref');
+      if (urlRef) {
+        setTimeout(() => showRegister('artist'), 600);
+      }
     }
   }, 800);
 });

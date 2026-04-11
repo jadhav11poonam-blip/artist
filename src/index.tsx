@@ -374,9 +374,13 @@ function getHTML(): string {
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Email</label>
       <input type="email" id="regEmail" class="bma-input" placeholder="your@email.com">
     </div>
-    <div style="margin-bottom:1.5rem">
+    <div style="margin-bottom:1rem">
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Password (min 6 chars)</label>
       <input type="password" id="regPassword" class="bma-input" placeholder="••••••••">
+    </div>
+    <div style="margin-bottom:1.5rem">
+      <label style="font-size:13px; color:#92400e; display:block; margin-bottom:6px"><i class="fas fa-share-alt mr-1" style="color:#f97316"></i>Referral Code <span style="color:#64748b;font-size:11px">(optional)</span></label>
+      <input type="text" id="refCodeInput" class="bma-input" placeholder="BMAXXXXXX (जर कोणी refer केले असेल)" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
     </div>
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doRegister()">
       <i class="fas fa-user-plus mr-2"></i>Create Account
