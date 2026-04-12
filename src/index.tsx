@@ -18,6 +18,13 @@ app.use('/api/*', cors({
   allowHeaders: ['Content-Type', 'Authorization'],
 }))
 
+// Allow embedding in iframes (for preview URLs)
+app.use('*', async (c, next) => {
+  await next()
+  c.res.headers.delete('X-Frame-Options')
+  c.res.headers.set('Content-Security-Policy', "frame-ancestors *")
+})
+
 // Static files
 app.use('/static/*', serveStatic({ root: './' }))
 
@@ -143,6 +150,104 @@ function getHTML(): string {
     /* Glow effects */
     .glow-orange { box-shadow: 0 0 20px rgba(249,115,22,0.3); }
     .text-gradient { background: linear-gradient(135deg, #f97316, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+    /* ===== MOBILE RESPONSIVE ===== */
+    /* Sidebar overlay for mobile */
+    .sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99; backdrop-filter:blur(2px); }
+    .sidebar-overlay.active { display:block; }
+
+    /* Bottom Navigation Bar (mobile only) */
+    .bottom-nav { display:none; position:fixed; bottom:0; left:0; right:0; z-index:200; background:var(--card); border-top:1px solid rgba(251,191,36,0.2); padding:6px 0 env(safe-area-inset-bottom,6px); box-shadow:0 -4px 20px rgba(0,0,0,0.4); }
+    .bottom-nav-item { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; padding:6px 4px; cursor:pointer; border:none; background:none; color:#92400e; font-size:10px; font-weight:600; font-family:inherit; transition:color 0.2s; min-width:0; }
+    .bottom-nav-item.active { color:#fbbf24; }
+    .bottom-nav-item i { font-size:18px; margin-bottom:3px; display:block; }
+    .bottom-nav-item span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60px; }
+
+    /* Responsive grid helpers */
+    .grid-1-mobile { grid-template-columns: 1fr !important; }
+    .hide-mobile { display:none !important; }
+
+    @media (max-width: 768px) {
+      /* Sidebar */
+      .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; z-index:200; width:280px; padding-bottom:20px; }
+      .sidebar.open { transform: translateX(0); box-shadow:4px 0 30px rgba(0,0,0,0.5); }
+      .main-content { margin-left: 0 !important; padding-bottom: 70px; }
+
+      /* Menu button always visible on mobile */
+      #menuBtn { display:flex !important; align-items:center; justify-content:center; width:36px; height:36px; }
+
+      /* Bottom nav shown on mobile */
+      .bottom-nav { display:flex; }
+
+      /* Notifications dropdown full width on mobile */
+      #notifDropdown { right:-60px !important; width:calc(100vw - 32px) !important; left:auto; }
+
+      /* Modals full width on mobile */
+      .modal { width:95% !important; padding:1.4rem !important; border-radius:16px !important; max-height:95vh !important; }
+
+      /* Page content padding */
+      #pageContent { padding:1rem !important; }
+
+      /* Topbar */
+      #topbarUser { display:none; }
+
+      /* Cards no hover transform on mobile (touch) */
+      .bma-card:hover { transform:none; }
+
+      /* Stats grid 2 cols on mobile */
+      .stats-grid { grid-template-columns:repeat(2,1fr) !important; gap:0.6rem !important; }
+
+      /* Landing page responsive */
+      .landing-stats { grid-template-columns:repeat(2,1fr) !important; }
+      .landing-hero-btns { flex-direction:column; align-items:stretch; }
+      .landing-hero-btns button { width:100% !important; }
+
+      /* Two col grids become 1 col */
+      .two-col { grid-template-columns:1fr !important; }
+
+      /* Notif container position */
+      .notif { top:auto; bottom:80px; right:0.5rem; left:0.5rem; max-width:100%; }
+      .notif-item { font-size:13px; }
+
+      /* Tab buttons wrap */
+      .tab-wrap { flex-wrap:wrap !important; gap:6px !important; }
+      .tab-btn { font-size:12px !important; padding:6px 10px !important; }
+
+      /* Artist card actions wrap */
+      .card-actions { flex-wrap:wrap !important; gap:6px !important; }
+      .card-actions button { font-size:11px !important; padding:4px 8px !important; }
+
+      /* Calendar grid */
+      .cal-day { width:32px !important; height:32px !important; font-size:11px !important; }
+
+      /* Form grids */
+      .form-grid-2 { grid-template-columns:1fr !important; }
+
+      /* Industry checkbox tiles smaller */
+      #pIndustriesBox label { font-size:11px !important; padding:5px 8px !important; }
+
+      /* Buttons full width in forms */
+      .btn-full-mobile { width:100% !important; }
+
+      /* Sidebar logout button */
+      .sidebar-logout { position:relative !important; margin-top:1rem; }
+
+      /* Reset password modal */
+      #resetPwdModal .modal { width:96% !important; }
+
+      /* Admin artist list actions wrap */
+      .artist-list-actions { flex-direction:column !important; align-items:flex-start !important; gap:6px !important; }
+    }
+
+    @media (max-width: 480px) {
+      /* Extra small phones */
+      .cal-day { width:28px !important; height:28px !important; font-size:10px !important; }
+      .modal { padding:1.2rem !important; }
+      #pageContent { padding:0.75rem !important; }
+      .bottom-nav-item span { display:none; }
+      .bottom-nav-item { padding:8px 4px; }
+      .bottom-nav-item i { font-size:20px; margin-bottom:0; }
+    }
   </style>
 </head>
 <body>
@@ -196,7 +301,7 @@ function getHTML(): string {
       <p style="font-size:1.15rem; color:#a16207; max-width:600px; margin:0 auto 2.5rem; line-height:1.8">
         From Bollywood actors to Marathi theater artists, find and book verified performers for your corporate events, weddings, concerts & more.
       </p>
-      <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap">
+      <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap" class="landing-hero-btns">
         <button class="btn-gold" style="padding:14px 36px; font-size:1rem" onclick="showRegister('organizer')">
           <i class="fas fa-calendar-plus mr-2"></i>Book an Artist
         </button>
@@ -208,8 +313,8 @@ function getHTML(): string {
   </div>
 
   <!-- Stats Bar -->
-  <div style="background:linear-gradient(135deg,rgba(249,115,22,0.1),rgba(251,191,36,0.06)); border-top:1px solid rgba(251,191,36,0.15); border-bottom:1px solid rgba(251,191,36,0.15); padding:1.8rem">
-    <div style="max-width:1000px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; text-align:center">
+  <div style="background:linear-gradient(135deg,rgba(249,115,22,0.1),rgba(251,191,36,0.06)); border-top:1px solid rgba(251,191,36,0.15); border-bottom:1px solid rgba(251,191,36,0.15); padding:1.4rem 1rem">
+    <div style="max-width:1000px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr); gap:0.8rem; text-align:center" class="landing-stats">
       <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">500+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Verified Artists</div></div>
       <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent">1200+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Events Booked</div></div>
       <div><div style="font-size:2.2rem; font-weight:900; background:linear-gradient(135deg,#f97316,#ea580c);-webkit-background-clip:text;-webkit-text-fill-color:transparent">₹5Cr+</div><div style="color:#92400e; font-size:13px; font-weight:600; margin-top:2px">Payments Processed</div></div>
@@ -272,18 +377,22 @@ function getHTML(): string {
 
 <!-- ========== MAIN APP (after login) ========== -->
 <div id="mainApp" class="app">
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
   <!-- Sidebar -->
   <div class="sidebar" id="sidebar">
-    <div style="padding:1.5rem; border-bottom:1px solid rgba(251,191,36,0.15); background:linear-gradient(135deg,rgba(249,115,22,0.1),transparent)">
-      <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.5rem">
-        <span style="font-size:1.5rem">🎬</span>
-        <span style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; font-size:1.1rem">Book My Artist</span>
+    <div style="padding:1.2rem 1.5rem; border-bottom:1px solid rgba(251,191,36,0.15); background:linear-gradient(135deg,rgba(249,115,22,0.1),transparent); display:flex; align-items:center; justify-content:space-between">
+      <div style="display:flex; align-items:center; gap:10px">
+        <span style="font-size:1.4rem">🎬</span>
+        <span style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; font-size:1rem">Book My Artist</span>
       </div>
-      <div id="sidebarUserInfo" style="font-size:12px; color:#64748b"></div>
+      <button onclick="closeSidebar()" style="background:none;border:none;color:#64748b;font-size:1.2rem;cursor:pointer;padding:4px;display:none" id="sidebarCloseBtn">✕</button>
     </div>
-    <nav style="padding:1rem" id="sidebarNav"></nav>
-    <div style="padding:1rem; border-top:1px solid rgba(255,255,255,0.05); position:absolute; bottom:0; width:100%">
-      <button onclick="logout()" style="width:100%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; padding:10px; border-radius:8px; cursor:pointer; font-weight:600">
+    <div id="sidebarUserInfo" style="padding:0.8rem 1.5rem; font-size:12px; color:#64748b; border-bottom:1px solid rgba(255,255,255,0.05)"></div>
+    <nav style="padding:0.8rem; padding-bottom:80px" id="sidebarNav"></nav>
+    <div style="padding:1rem; border-top:1px solid rgba(255,255,255,0.05); position:sticky; bottom:0; width:100%; background:var(--card)" class="sidebar-logout">
+      <button onclick="logout()" style="width:100%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; padding:10px; border-radius:8px; cursor:pointer; font-weight:600; font-family:inherit">
         <i class="fas fa-sign-out-alt mr-2"></i>Logout
       </button>
     </div>
@@ -292,28 +401,34 @@ function getHTML(): string {
   <!-- Main Content -->
   <div class="main-content">
     <!-- Top Bar -->
-    <div style="background:rgba(26,15,0,0.95); backdrop-filter:blur(10px); border-bottom:1px solid rgba(251,191,36,0.15); padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; box-shadow:0 2px 15px rgba(249,115,22,0.08)">
-      <div style="display:flex; align-items:center; gap:12px">
-        <button onclick="toggleSidebar()" style="display:none; background:none; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer" id="menuBtn"><i class="fas fa-bars"></i></button>
-        <div id="pageTitle" style="font-size:1.2rem; font-weight:800; color:#fef3c7"></div>
+    <div style="background:rgba(26,15,0,0.97); backdrop-filter:blur(10px); border-bottom:1px solid rgba(251,191,36,0.15); padding:0.8rem 1rem; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; box-shadow:0 2px 15px rgba(249,115,22,0.08)">
+      <div style="display:flex; align-items:center; gap:10px">
+        <button onclick="toggleSidebar()" style="background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.2); color:#fbbf24; font-size:1.1rem; cursor:pointer; width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center" id="menuBtn"><i class="fas fa-bars"></i></button>
+        <div id="pageTitle" style="font-size:1rem; font-weight:800; color:#fef3c7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px"></div>
       </div>
-      <div style="display:flex; align-items:center; gap:12px">
+      <div style="display:flex; align-items:center; gap:8px">
         <div style="position:relative">
-          <button onclick="toggleNotifications()" style="background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.25); color:#fbbf24; width:38px; height:38px; border-radius:8px; cursor:pointer; position:relative">
-            <i class="fas fa-bell"></i>
-            <span id="notifBadge" style="display:none; position:absolute; top:-4px; right:-4px; background:#ef4444; color:white; font-size:10px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center"></span>
+          <button onclick="toggleNotifications()" style="background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.25); color:#fbbf24; width:36px; height:36px; border-radius:8px; cursor:pointer; position:relative; display:flex; align-items:center; justify-content:center">
+            <i class="fas fa-bell" style="font-size:14px"></i>
+            <span id="notifBadge" style="display:none; position:absolute; top:-4px; right:-4px; background:#ef4444; color:white; font-size:9px; width:16px; height:16px; border-radius:50%; align-items:center; justify-content:center"></span>
           </button>
-          <div id="notifDropdown" style="display:none; position:absolute; right:0; top:46px; width:320px; background:var(--card); border:1px solid rgba(251,191,36,0.2); border-radius:14px; overflow:hidden; z-index:200; box-shadow:0 10px 40px rgba(249,115,22,0.25)">
-            <div style="padding:12px 16px; border-bottom:1px solid rgba(251,191,36,0.1); font-weight:700; color:#fbbf24">🔔 Notifications</div>
-            <div id="notifList" style="max-height:300px; overflow-y:auto; padding:8px"></div>
+          <div id="notifDropdown" style="display:none; position:fixed; right:8px; top:56px; width:min(320px, calc(100vw - 16px)); background:var(--card); border:1px solid rgba(251,191,36,0.2); border-radius:14px; overflow:hidden; z-index:300; box-shadow:0 10px 40px rgba(249,115,22,0.25)">
+            <div style="padding:12px 16px; border-bottom:1px solid rgba(251,191,36,0.1); font-weight:700; color:#fbbf24; display:flex; justify-content:space-between; align-items:center">
+              <span>🔔 Notifications</span>
+              <button onclick="toggleNotifications()" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:1rem">✕</button>
+            </div>
+            <div id="notifList" style="max-height:60vh; overflow-y:auto; padding:8px"></div>
           </div>
         </div>
-        <div id="topbarUser" style="font-size:13px; color:#f97316"></div>
+        <div id="topbarUser" style="font-size:12px; color:#f97316; max-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap"></div>
       </div>
     </div>
     <!-- Page Content -->
     <div id="pageContent" style="padding:1.5rem" class="fade-in"></div>
   </div>
+
+  <!-- Bottom Navigation Bar (mobile) -->
+  <div class="bottom-nav" id="bottomNav"></div>
 </div>
 
 <!-- ========== AUTH MODALS ========== -->

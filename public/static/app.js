@@ -132,19 +132,19 @@ function initApp() {
 function setupSidebar() {
   const user = currentUser;
   document.getElementById('sidebarUserInfo').innerHTML = `
-    <div style="color:#a78bfa;font-weight:700">${user.name}</div>
-    <div style="color:#475569;text-transform:capitalize">${user.role.replace('_',' ')}</div>
+    <div style="color:#fbbf24;font-weight:700;font-size:13px">${user.name}</div>
+    <div style="color:#92400e;text-transform:capitalize;font-size:11px">${user.role.replace('_',' ')}</div>
   `;
-  document.getElementById('topbarUser').innerHTML = `<span style="color:#a78bfa">${user.name}</span>`;
+  document.getElementById('topbarUser').innerHTML = `<span style="color:#f97316;font-size:12px">${user.name.split(' ')[0]}</span>`;
 
   const navItems = {
     super_admin: [
       { icon: 'fa-tachometer-alt', label: 'Dashboard', fn: 'renderAdminDashboard' },
-      { icon: 'fa-user-check', label: 'Artist Approvals', fn: 'renderArtistApprovals' },
+      { icon: 'fa-user-check', label: 'Approvals', fn: 'renderArtistApprovals' },
       { icon: 'fa-users', label: 'All Artists', fn: 'renderAllArtists' },
       { icon: 'fa-calendar-alt', label: 'All Events', fn: 'renderAdminEvents' },
       { icon: 'fa-money-bill-wave', label: 'Payments', fn: 'renderAdminPayments' },
-      { icon: 'fa-share-alt', label: 'Referral Commissions', fn: 'renderAdminReferrals' },
+      { icon: 'fa-share-alt', label: 'Referrals', fn: 'renderAdminReferrals' },
       { icon: 'fa-user-friends', label: 'Users', fn: 'renderAdminUsers' },
     ],
     artist: [
@@ -167,13 +167,32 @@ function setupSidebar() {
   };
 
   const items = navItems[user.role] || [];
-  document.getElementById('sidebarNav').innerHTML = items.map(item => `
-    <div class="nav-item" onclick="window['${item.fn}'](); setActiveNav(this)" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:4px;color:#94a3b8;transition:all 0.2s;font-size:14px;font-weight:500"
-    onmouseover="this.style.background='rgba(124,58,237,0.1)';this.style.color='#a78bfa'"
-    onmouseout="if(!this.classList.contains('active-nav')){this.style.background='transparent';this.style.color='#94a3b8'}">
-      <i class="fas ${item.icon}" style="width:18px;text-align:center"></i>${item.label}
+
+  // Sidebar nav items
+  document.getElementById('sidebarNav').innerHTML = items.map((item, idx) => `
+    <div class="nav-item" id="navItem_${idx}" onclick="window['${item.fn}'](); setActiveNav(this); if(isMobile())closeSidebar();"
+      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:4px;color:#94a3b8;transition:all 0.2s;font-size:14px;font-weight:500">
+      <i class="fas ${item.icon}" style="width:18px;text-align:center;flex-shrink:0"></i>
+      <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.label}</span>
     </div>
   `).join('');
+
+  // Bottom nav bar (mobile) - show first 5 items
+  const bottomItems = items.slice(0, 5);
+  const bottomNav = document.getElementById('bottomNav');
+  if (bottomNav) {
+    bottomNav.innerHTML = bottomItems.map((item, idx) => `
+      <button class="bottom-nav-item" id="bnav_${idx}" onclick="window['${item.fn}'](); setBottomNav(${idx});">
+        <i class="fas ${item.icon}"></i>
+        <span>${item.label}</span>
+      </button>
+    `).join('') + `
+      <button class="bottom-nav-item" onclick="toggleSidebar()">
+        <i class="fas fa-ellipsis-h"></i>
+        <span>More</span>
+      </button>
+    `;
+  }
 }
 
 function setActiveNav(el) {
@@ -183,8 +202,14 @@ function setActiveNav(el) {
     n.style.color = '#94a3b8';
   });
   el.classList.add('active-nav');
-  el.style.background = 'rgba(124,58,237,0.15)';
-  el.style.color = '#a78bfa';
+  el.style.background = 'rgba(249,115,22,0.15)';
+  el.style.color = '#fbbf24';
+}
+
+function setBottomNav(idx) {
+  document.querySelectorAll('.bottom-nav-item').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
 }
 
 function setPage(title) {
@@ -195,8 +220,31 @@ function setPage(title) {
 }
 
 function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  const closeBtn = document.getElementById('sidebarCloseBtn');
+  const isOpen = sidebar.classList.contains('open');
+  if (isOpen) {
+    sidebar.classList.remove('open');
+    overlay && overlay.classList.remove('active');
+    if (closeBtn) closeBtn.style.display = 'none';
+  } else {
+    sidebar.classList.add('open');
+    overlay && overlay.classList.add('active');
+    if (closeBtn) closeBtn.style.display = 'flex';
+  }
 }
+
+function closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  const closeBtn = document.getElementById('sidebarCloseBtn');
+  sidebar.classList.remove('open');
+  overlay && overlay.classList.remove('active');
+  if (closeBtn) closeBtn.style.display = 'none';
+}
+
+function isMobile() { return window.innerWidth <= 768; }
 
 // ---- Notifications ----
 async function loadNotifications() {
@@ -244,15 +292,15 @@ async function renderAdminDashboard() {
   if (res.error) { document.getElementById('pageContent').innerHTML = `<div style="color:#ef4444">${res.error}</div>`; return; }
   const s = res.stats;
   document.getElementById('pageContent').innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:2rem">
+    <div class="stats-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.5rem">
       ${statCard('Approved Artists', s.total_artists, 'fa-star', '#f59e0b')}
       ${statCard('Pending Approval', s.pending_artists, 'fa-clock', '#ef4444', 'renderArtistApprovals')}
-      ${statCard('Event Organizers', s.total_organizers, 'fa-users', '#3b82f6')}
+      ${statCard('Organizers', s.total_organizers, 'fa-users', '#3b82f6')}
       ${statCard('Total Events', s.total_events, 'fa-calendar', '#10b981')}
-      ${statCard('Confirmed Bookings', s.confirmed_bookings, 'fa-handshake', '#a78bfa')}
-      ${statCard('Platform Revenue', '₹' + fmtNum(s.platform_revenue), 'fa-rupee-sign', '#f43f5e')}
+      ${statCard('Bookings', s.confirmed_bookings, 'fa-handshake', '#a78bfa')}
+      ${statCard('Revenue', '₹' + fmtNum(s.platform_revenue), 'fa-rupee-sign', '#f43f5e')}
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+    <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
       <div class="bma-card" style="padding:1.5rem">
         <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:#f59e0b"><i class="fas fa-clock mr-2"></i>Pending Artist Approvals (${res.recent_pending_artists?.length || 0})</h3>
         ${(res.recent_pending_artists || []).length === 0 ? '<div style="color:#64748b;text-align:center;padding:1rem">All caught up! ✅</div>' :
@@ -283,14 +331,14 @@ async function renderAdminDashboard() {
 }
 
 function statCard(label, val, icon, color, fn = '') {
-  return `<div class="bma-card" style="padding:1.5rem;cursor:${fn?'pointer':'default'}" ${fn?`onclick="${fn}()"`:''}> 
-    <div style="display:flex;align-items:center;gap:12px">
-      <div style="width:48px;height:48px;border-radius:12px;background:${color}22;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-        <i class="fas ${icon}" style="color:${color};font-size:1.2rem"></i>
+  return `<div class="bma-card" style="padding:1rem 1.2rem;cursor:${fn?'pointer':'default'}" ${fn?`onclick="${fn}()"`:''}> 
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:42px;height:42px;border-radius:10px;background:${color}22;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <i class="fas ${icon}" style="color:${color};font-size:1.1rem"></i>
       </div>
-      <div>
-        <div style="font-size:1.6rem;font-weight:800;color:${color}">${val}</div>
-        <div style="font-size:13px;color:#64748b">${label}</div>
+      <div style="min-width:0">
+        <div style="font-size:1.4rem;font-weight:800;color:${color};line-height:1.2">${val}</div>
+        <div style="font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</div>
       </div>
     </div>
   </div>`;
@@ -366,20 +414,20 @@ async function renderAllArtists() {
     </div>
     <div style="display:grid;gap:10px" id="adminArtistList">
       ${(res.artists||[]).map(a => `
-        <div class="bma-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-          <div style="display:flex;align-items:center;gap:12px">
-            <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-weight:700">${a.name?a.name[0]:''}</div>
-            <div>
-              <div style="font-weight:600">${a.name} ${a.stage_name?`<span style="color:#a78bfa;font-size:13px">(${a.stage_name})</span>`:''}</div>
-              <div style="font-size:12px;color:#64748b">${a.email} · ${a.category||'N/A'} · ${a.city||'N/A'}</div>
+        <div class="bma-card" style="padding:0.9rem">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0">${a.name?a.name[0]:''}</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name} ${a.stage_name?`<span style="color:#f97316;font-size:12px">(${a.stage_name})</span>`:''}</div>
+              <div style="font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.email} · ${a.category||'N/A'} · ${a.city||'N/A'}</div>
             </div>
+            <span class="badge badge-${a.approval_status}" style="flex-shrink:0">${a.approval_status}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="badge badge-${a.approval_status}">${a.approval_status}</span>
+          <div class="card-actions" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             ${a.is_featured ? '<span class="badge" style="background:rgba(245,158,11,0.2);color:#f59e0b"><i class="fas fa-star mr-1"></i>Featured</span>' : ''}
-            ${a.approval_status==='pending' ? `<button class="btn-success" style="padding:4px 12px;font-size:12px" onclick="approveArtist(${a.user_id})">Approve</button>` : ''}
-            <button onclick="toggleFeatured(${a.user_id})" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px">${a.is_featured?'Unfeature':'Feature'}</button>
-            <button onclick="showResetPasswordModal(${a.user_id},'${(a.name||'').replace(/'/g,"\\'")} (${(a.email||'')})')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600"><i class="fas fa-key mr-1"></i>Reset Password</button>
+            ${a.approval_status==='pending' ? `<button class="btn-success" style="padding:4px 10px;font-size:11px" onclick="approveArtist(${a.user_id})"><i class="fas fa-check mr-1"></i>Approve</button>` : ''}
+            <button onclick="toggleFeatured(${a.user_id})" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px">${a.is_featured?'Unfeature':'⭐ Feature'}</button>
+            <button onclick="showResetPasswordModal(${a.user_id},'${(a.name||'').replace(/'/g,"\\'")} (${(a.email||'')})')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600"><i class="fas fa-key mr-1"></i>Reset Pwd</button>
           </div>
         </div>
       `).join('')}
@@ -762,13 +810,13 @@ async function renderArtistDashboard() {
         <button class="btn-primary" onclick="renderArtistProfile()"><i class="fas fa-edit mr-2"></i>Edit Profile</button>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem">
+    <div class="stats-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem">
       ${statCard('Total Works', (p.works||[]).length, 'fa-film', '#a78bfa')}
       ${statCard('Rate Packages', (p.rates||[]).length, 'fa-tags', '#f59e0b')}
       ${statCard('Total Bookings', p.total_bookings||0, 'fa-handshake', '#10b981')}
       ${statCard('Rating', p.rating ? p.rating.toFixed(1) + '⭐' : 'N/A', 'fa-star', '#f43f5e')}
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex-wrap:wrap">
+    <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex-wrap:wrap">
       <div class="bma-card" style="padding:1.5rem">
         <h3 style="font-weight:700;margin-bottom:1rem;color:#f59e0b"><i class="fas fa-tags mr-2"></i>My Rates</h3>
         ${(p.rates||[]).length === 0 ? '<div style="color:#64748b;font-size:13px">No rates added. <a href="#" onclick="renderArtistRates()" style="color:#a78bfa">Add rates →</a></div>' :
@@ -802,7 +850,7 @@ async function renderArtistProfile() {
   document.getElementById('pageContent').innerHTML = `
     <div class="bma-card" style="padding:2rem;max-width:700px;margin:0 auto">
       <h3 style="font-weight:700;margin-bottom:1.5rem;color:#a78bfa"><i class="fas fa-user-edit mr-2"></i>Edit Artist Profile</h3>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
         <div><label class="lbl">Stage Name</label><input id="pStageName" class="bma-input" value="${p.stage_name||''}" placeholder="Your stage name"></div>
         <div><label class="lbl">Category</label>
           <select id="pCategory" class="bma-input">
@@ -852,7 +900,7 @@ async function renderArtistProfile() {
       <div style="margin-bottom:1rem"><label class="lbl">Languages (comma separated)</label><input id="pLangs" class="bma-input" value="${langs.join(', ')}" placeholder="Hindi, Marathi, English"></div>
       <div style="margin-bottom:1.5rem">
         <h4 style="font-size:14px;font-weight:700;color:#94a3b8;margin-bottom:10px">Social Media & Links</h4>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div><label class="lbl"><i class="fab fa-instagram" style="color:#e4405f"></i> Instagram URL</label><input id="pInsta" class="bma-input" value="${p.social_instagram||''}" placeholder="https://instagram.com/..."></div>
           <div><label class="lbl"><i class="fab fa-youtube" style="color:#ff0000"></i> YouTube URL</label><input id="pYT" class="bma-input" value="${p.social_youtube||''}" placeholder="https://youtube.com/..."></div>
           <div><label class="lbl"><i class="fab fa-facebook" style="color:#1877f2"></i> Facebook URL</label><input id="pFB" class="bma-input" value="${p.social_facebook||''}" placeholder="https://facebook.com/..."></div>
