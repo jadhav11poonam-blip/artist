@@ -69,6 +69,7 @@ function getHTML(): string {
       --text:    #fef3c7;
       --muted:   #92400e;
     }
+    html { overflow-y: scroll; overflow-x: hidden; scroll-behavior: smooth; }
     * { box-sizing: border-box; }
     body {
       font-family: 'Poppins', 'Segoe UI', sans-serif;
@@ -77,9 +78,15 @@ function getHTML(): string {
                         radial-gradient(ellipse at 80% 80%, rgba(251,191,36,0.06) 0%, transparent 50%);
       color: var(--text);
       margin: 0; min-height: 100vh;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
     .app { display: none; }
     .app.active { display: block; }
+    /* Ensure mainApp scrolls properly */
+    #mainApp { min-height: 100vh; }
+    .main-content { min-height: 100vh; overflow-y: visible; }
+    #pageContent { min-height: calc(100vh - 120px); }
     /* Scrollbar */
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: var(--dark); }
@@ -96,7 +103,7 @@ function getHTML(): string {
     /* Sidebar */
     .sidebar { width: 260px; min-height: 100vh; background: var(--card); border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; z-index: 100; overflow-y: auto;
       background-image: linear-gradient(180deg, rgba(249,115,22,0.06) 0%, transparent 100%); }
-    .main-content { margin-left: 260px; min-height: 100vh; }
+    .main-content { margin-left: 260px; min-height: 100vh; overflow: visible; }
     @media(max-width: 768px) { .sidebar { transform: translateX(-100%); transition: transform 0.3s; } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } }
     /* Cards */
     .bma-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
@@ -186,7 +193,7 @@ function getHTML(): string {
       .modal { width:95% !important; padding:1.4rem !important; border-radius:16px !important; max-height:95vh !important; }
 
       /* Page content padding */
-      #pageContent { padding:1rem !important; }
+      #pageContent { padding:1rem !important; min-height: calc(100vh - 130px) !important; }
 
       /* Topbar */
       #topbarUser { display:none; }

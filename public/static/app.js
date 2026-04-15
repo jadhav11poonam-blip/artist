@@ -116,6 +116,13 @@ function showApp(id) {
   const el = document.getElementById(id);
   el.classList.add('active');
   el.style.display = 'block';
+  // Reset scroll to top
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  // Ensure body can scroll
+  document.body.style.overflow = 'auto';
+  document.documentElement.style.overflow = 'auto';
 }
 
 function initApp() {
@@ -217,6 +224,13 @@ function setPage(title) {
   document.getElementById('pageContent').classList.remove('fade-in');
   void document.getElementById('pageContent').offsetWidth;
   document.getElementById('pageContent').classList.add('fade-in');
+  // Scroll to top of page when navigating
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  // Ensure overflow is allowed
+  document.body.style.overflow = 'auto';
+  document.documentElement.style.overflow = 'auto';
 }
 
 function toggleSidebar() {
@@ -883,10 +897,13 @@ async function renderArtistProfile() {
               try { saved = p.industries ? JSON.parse(p.industries) : (p.industry ? [p.industry] : []); } catch(e){}
               return ALL_INDUSTRIES.map(ind => {
                 const checked = saved.includes(ind.v);
-                return \`<label style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;border:1px solid \${checked?'rgba(249,115,22,0.6)':'rgba(255,255,255,0.1)'};background:\${checked?'rgba(249,115,22,0.15)':'transparent'};transition:all 0.2s;color:\${checked?'#fb923c':'#94a3b8'}" onclick="toggleIndustry('\${ind.v}',this)">
-                  <input type="checkbox" id="ind_\${ind.v}" value="\${ind.v}" \${checked?'checked':''} style="display:none">
-                  \${ind.l}
-                </label>\`;
+                const borderColor = checked ? 'rgba(249,115,22,0.6)' : 'rgba(255,255,255,0.1)';
+                const bgColor = checked ? 'rgba(249,115,22,0.15)' : 'transparent';
+                const textColor = checked ? '#fb923c' : '#94a3b8';
+                return '<label style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;border:1px solid ' + borderColor + ';background:' + bgColor + ';transition:all 0.2s;color:' + textColor + '" onclick="toggleIndustry(\'' + ind.v + '\',this)">'
+                  + '<input type="checkbox" id="ind_' + ind.v + '" value="' + ind.v + '" ' + (checked ? 'checked' : '') + ' style="display:none">'
+                  + ind.l
+                  + '</label>';
               }).join('');
             })()}
           </div>
@@ -1888,12 +1905,28 @@ function filterAdminArtistsByStatus(status) {
 // ---- Init ----
 window.addEventListener('load', () => {
   setTimeout(() => {
-    document.getElementById('loading').style.display = 'none';
+    const loadingEl = document.getElementById('loading');
+    if (loadingEl) {
+      loadingEl.style.display = 'none';
+      loadingEl.style.visibility = 'hidden';
+      loadingEl.style.pointerEvents = 'none';
+    }
+    // Ensure body scrolls freely
+    document.body.style.overflow = 'auto';
+    document.documentElement.style.overflow = 'auto';
+    document.documentElement.style.overflowX = 'hidden';
+
     const token = localStorage.getItem('bma_token');
     const user = localStorage.getItem('bma_user');
     if (token && user) {
-      currentUser = JSON.parse(user);
-      initApp();
+      try {
+        currentUser = JSON.parse(user);
+        initApp();
+      } catch(e) {
+        localStorage.removeItem('bma_token');
+        localStorage.removeItem('bma_user');
+        showApp('landingPage');
+      }
     } else {
       showApp('landingPage');
       // Auto-open register modal if ?ref= present in URL
