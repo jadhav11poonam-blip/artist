@@ -171,17 +171,29 @@ artists.post('/rates', async (c) => {
 
     const { event_type, min_rate, max_rate, duration_hours, travel_included, notes } = await c.req.json()
 
-    // Upsert rate
-    await c.env.DB.prepare(`
-      INSERT INTO artist_rates (artist_id, event_type, min_rate, max_rate, duration_hours, travel_included, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(artist_id, event_type) DO UPDATE SET
-        min_rate = excluded.min_rate, max_rate = excluded.max_rate,
-        duration_hours = excluded.duration_hours, travel_included = excluded.travel_included,
-        notes = excluded.notes, updated_at = CURRENT_TIMESTAMP
-    `).bind(profile.id, event_type, min_rate, max_rate, duration_hours || 2, travel_included || 0, notes).run()
+    // Check if rate for this event_type already exists
+    const existing = await c.env.DB.prepare(
+      'SELECT id FROM artist_rates WHERE artist_id = ? AND event_type = ?'
+    ).bind(profile.id, event_type).first<any>()
 
-    return c.json({ success: true, message: 'Rate updated successfully' })
+    if (existing) {
+      // Update existing rate
+      await c.env.DB.prepare(`
+        UPDATE artist_rates SET
+          min_rate = ?, max_rate = ?,
+          duration_hours = ?, travel_included = ?,
+          notes = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).bind(min_rate, max_rate, duration_hours || 2, travel_included || 0, notes, existing.id).run()
+    } else {
+      // Insert new rate
+      await c.env.DB.prepare(`
+        INSERT INTO artist_rates (artist_id, event_type, min_rate, max_rate, duration_hours, travel_included, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).bind(profile.id, event_type, min_rate, max_rate, duration_hours || 2, travel_included || 0, notes).run()
+    }
+
+    return c.json({ success: true, message: 'Rate saved successfully' })
   } catch (e: any) {
     return c.json({ error: e.message }, 500)
   }

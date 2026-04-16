@@ -101,8 +101,10 @@ function getHTML(): string {
     .modal-backdrop { position: fixed; inset: 0; background: rgba(26,15,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(6px); }
     .modal { background: var(--card); border: 1px solid rgba(251,191,36,0.25); border-radius: 20px; padding: 2rem; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(249,115,22,0.2); }
     /* Sidebar */
-    .sidebar { width: 260px; min-height: 100vh; background: var(--card); border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; z-index: 100; overflow-y: auto;
+    .sidebar { width: 260px; height: 100vh; background: var(--card); border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; z-index: 100; overflow: hidden; display: flex; flex-direction: column;
       background-image: linear-gradient(180deg, rgba(249,115,22,0.06) 0%, transparent 100%); }
+    .sidebar > nav#sidebarNav { flex: 1; overflow-y: auto; min-height: 0; }
+    .sidebar-logout { flex-shrink: 0; border-top: 1px solid rgba(255,255,255,0.08); }
     .main-content { margin-left: 260px; min-height: 100vh; overflow: visible; }
     @media(max-width: 768px) { .sidebar { transform: translateX(-100%); transition: transform 0.3s; } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } }
     /* Cards */
@@ -237,7 +239,7 @@ function getHTML(): string {
       .btn-full-mobile { width:100% !important; }
 
       /* Sidebar logout button */
-      .sidebar-logout { position:relative !important; margin-top:1rem; }
+      .sidebar-logout { position:relative !important; margin-top:0 !important; }
 
       /* Reset password modal */
       #resetPwdModal .modal { width:96% !important; }
@@ -397,10 +399,10 @@ function getHTML(): string {
       <button onclick="closeSidebar()" style="background:none;border:none;color:#64748b;font-size:1.2rem;cursor:pointer;padding:4px;display:none" id="sidebarCloseBtn">✕</button>
     </div>
     <div id="sidebarUserInfo" style="padding:0.8rem 1.5rem; font-size:12px; color:#64748b; border-bottom:1px solid rgba(255,255,255,0.05)"></div>
-    <nav style="padding:0.8rem; padding-bottom:80px" id="sidebarNav"></nav>
-    <div style="padding:1rem; border-top:1px solid rgba(255,255,255,0.05); position:sticky; bottom:0; width:100%; background:var(--card)" class="sidebar-logout">
-      <button onclick="logout()" style="width:100%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#f87171; padding:10px; border-radius:8px; cursor:pointer; font-weight:600; font-family:inherit">
-        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+    <nav style="padding:0.8rem; padding-bottom:16px" id="sidebarNav"></nav>
+    <div style="padding:1rem; background:var(--card);" class="sidebar-logout">
+      <button onclick="logout()" style="width:100%; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#f87171; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:700; font-family:inherit; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.12)'">
+        <i class="fas fa-sign-out-alt"></i> Logout
       </button>
     </div>
   </div>
@@ -427,7 +429,10 @@ function getHTML(): string {
             <div id="notifList" style="max-height:60vh; overflow-y:auto; padding:8px"></div>
           </div>
         </div>
-        <div id="topbarUser" style="font-size:12px; color:#f97316; max-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap"></div>
+        <div id="topbarUser" style="font-size:12px; color:#f97316; max-width:80px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:none"></div>
+        <button onclick="logout()" title="Logout" style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#f87171; width:36px; height:36px; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0" onmouseover="this.style.background='rgba(239,68,68,0.25)'" onmouseout="this.style.background='rgba(239,68,68,0.12)'" id="topbarLogoutBtn">
+          <i class="fas fa-sign-out-alt"></i>
+        </button>
       </div>
     </div>
     <!-- Page Content -->
