@@ -306,7 +306,7 @@ async function renderAdminDashboard() {
   if (res.error) { document.getElementById('pageContent').innerHTML = `<div style="color:#ef4444">${res.error}</div>`; return; }
   const s = res.stats;
   document.getElementById('pageContent').innerHTML = `
-    <div class="stats-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.5rem">
+    <div class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.75rem;margin-bottom:1.5rem">
       ${statCard('Approved Artists', s.total_artists, 'fa-star', '#f59e0b')}
       ${statCard('Pending Approval', s.pending_artists, 'fa-clock', '#ef4444', 'renderArtistApprovals')}
       ${statCard('Organizers', s.total_organizers, 'fa-users', '#3b82f6')}
@@ -779,25 +779,91 @@ async function releasePayment(id) {
 async function renderAdminUsers() {
   setPage('User Management');
   const res = await api('GET', '/api/admin/users');
+  const roleColors = { super_admin: '#ef4444', artist: '#f59e0b', organizer: '#3b82f6' };
   document.getElementById('pageContent').innerHTML = `
-    <div style="display:grid;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <h3 style="font-weight:700;color:#fef3c7;margin:0"><i class="fas fa-users mr-2"></i>All Users (${(res.users||[]).length})</h3>
+      <input class="bma-input" style="max-width:220px;padding:8px 12px;font-size:13px" placeholder="🔍 Search users..." oninput="filterUsersList(this.value)">
+    </div>
+    <div id="usersList" style="display:grid;gap:8px">
       ${(res.users||[]).map(u => `
-        <div class="bma-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-          <div style="display:flex;align-items:center;gap:10px">
-            <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#4f46e5);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">${u.name?u.name[0]:''}</div>
-            <div>
-              <div style="font-weight:600;font-size:14px">${u.name}</div>
-              <div style="font-size:12px;color:#64748b">${u.email} · ${u.phone||'N/A'}</div>
+        <div class="bma-card user-card" style="padding:1rem" data-name="${u.name||''}" data-email="${u.email||''}">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${roleColors[u.role]||'#7c3aed'},${roleColors[u.role]||'#4f46e5'}99);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0">${u.name?u.name[0].toUpperCase():''}</div>
+              <div>
+                <div style="font-weight:700;font-size:14px">${u.name}</div>
+                <div style="font-size:12px;color:#64748b">${u.email}${u.phone?' · '+u.phone:''}</div>
+                <div style="font-size:11px;color:#475569;margin-top:2px">Joined: ${new Date(u.created_at).toLocaleDateString('en-IN')}</div>
+              </div>
             </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="badge" style="background:rgba(124,58,237,0.2);color:#a78bfa;text-transform:capitalize">${u.role.replace('_',' ')}</span>
-            <span class="badge ${u.is_active?'badge-approved':'badge-rejected'}">${u.is_active?'Active':'Inactive'}</span>
-            <div style="font-size:12px;color:#475569">${new Date(u.created_at).toLocaleDateString('en-IN')}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="badge" style="background:${roleColors[u.role]||'#7c3aed'}22;color:${roleColors[u.role]||'#a78bfa'};text-transform:capitalize">${u.role.replace('_',' ')}</span>
+              <span class="badge ${u.is_active?'badge-approved':'badge-rejected'}">${u.is_active?'Active':'Inactive'}</span>
+              ${u.role !== 'super_admin' ? `<button class="btn-danger" style="padding:4px 10px;font-size:11px" onclick="showUserResetPwd(${u.id},'${(u.name||'').replace(/'/g,"\\'")}','${u.email}')"><i class="fas fa-key mr-1"></i>Reset Pwd</button>` : ''}
+            </div>
           </div>
         </div>`).join('')}
     </div>
   `;
+}
+
+function filterUsersList(q) {
+  document.querySelectorAll('.user-card').forEach(el => {
+    const name = el.dataset.name.toLowerCase();
+    const email = el.dataset.email.toLowerCase();
+    el.style.display = (name.includes(q.toLowerCase()) || email.includes(q.toLowerCase())) ? 'block' : 'none';
+  });
+}
+
+function showUserResetPwd(userId, userName, userEmail) {
+  const existing = document.getElementById('userResetPwdModal');
+  if (existing) existing.remove();
+  const modal = document.createElement('div');
+  modal.id = 'userResetPwdModal';
+  modal.className = 'modal-backdrop';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:420px">
+      <h3 style="font-weight:700;color:#f97316;margin-bottom:0.5rem"><i class="fas fa-key mr-2"></i>Reset Password</h3>
+      <p style="color:#64748b;font-size:13px;margin-bottom:1rem">User: <strong style="color:#fbbf24">${userName}</strong> (${userEmail})</p>
+      <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px;font-size:12px;color:#f87171;margin-bottom:1rem">
+        ⚠️ User ला नवीन password कळवायला विसरू नका.
+      </div>
+      <div style="margin-bottom:10px">
+        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:6px">New Password</label>
+        <input type="password" id="userNewPwd" class="bma-input" placeholder="Min 6 characters" autocomplete="new-password">
+      </div>
+      <div style="margin-bottom:1.5rem">
+        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:6px">Confirm Password</label>
+        <input type="password" id="userConfirmPwd" class="bma-input" placeholder="Re-enter password">
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn-outline" style="flex:1" onclick="document.getElementById('userResetPwdModal').remove()">Cancel</button>
+        <button class="btn-danger" style="flex:1" id="userResetBtn" onclick="doUserResetPwd(${userId})">
+          <i class="fas fa-key mr-1"></i>Reset Password
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+async function doUserResetPwd(userId) {
+  const np = document.getElementById('userNewPwd').value;
+  const cp = document.getElementById('userConfirmPwd').value;
+  if (!np || np.length < 6) return notify('Password must be at least 6 characters', 'error');
+  if (np !== cp) return notify('Passwords do not match!', 'error');
+  const btn = document.getElementById('userResetBtn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Resetting...';
+  const res = await api('PUT', `/api/admin/artists/${userId}/reset-password`, { new_password: np });
+  if (res.success) {
+    document.getElementById('userResetPwdModal').remove();
+    notify('✅ ' + res.message, 'success');
+  } else {
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-key mr-1"></i>Reset Password';
+    notify(res.error || 'Reset failed', 'error');
+  }
 }
 
 // ============================
@@ -813,7 +879,9 @@ async function renderArtistDashboard() {
   document.getElementById('pageContent').innerHTML = `
     <div class="bma-card gradient-border" style="padding:1.5rem;margin-bottom:1.5rem">
       <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-        <div style="width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;flex-shrink:0">${p.name?p.name[0]:''}</div>
+        <div style="width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;flex-shrink:0;overflow:hidden;border:3px solid rgba(249,115,22,0.4)">
+          ${(p.profile_photo_url||p.avatar_url) ? '<img src="'+(p.profile_photo_url||p.avatar_url)+'" style="width:100%;height:100%;object-fit:cover">' : (p.name?p.name[0]:'')}
+        </div>
         <div style="flex:1">
           <h2 style="font-size:1.4rem;font-weight:800;margin:0">${p.stage_name || p.name}</h2>
           <div style="color:#64748b;font-size:14px;margin-top:4px">${p.category} · ${p.city||''} ${p.state||''}</div>
@@ -824,7 +892,7 @@ async function renderArtistDashboard() {
         <button class="btn-primary" onclick="renderArtistProfile()"><i class="fas fa-edit mr-2"></i>Edit Profile</button>
       </div>
     </div>
-    <div class="stats-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem">
+    <div class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.75rem;margin-bottom:1.5rem">
       ${statCard('Total Works', (p.works||[]).length, 'fa-film', '#a78bfa')}
       ${statCard('Rate Packages', (p.rates||[]).length, 'fa-tags', '#f59e0b')}
       ${statCard('Total Bookings', p.total_bookings||0, 'fa-handshake', '#10b981')}
@@ -861,9 +929,26 @@ async function renderArtistProfile() {
   const res = await api('GET', '/api/artists/my/profile');
   const p = res.profile || {};
   const langs = p.languages ? JSON.parse(p.languages) : [];
+  const photoSrc = p.profile_photo_url || p.avatar_url || '';
   document.getElementById('pageContent').innerHTML = `
     <div class="bma-card" style="padding:2rem;max-width:700px;margin:0 auto">
-      <h3 style="font-weight:700;margin-bottom:1.5rem;color:#a78bfa"><i class="fas fa-user-edit mr-2"></i>Edit Artist Profile</h3>
+      <h3 style="font-weight:700;margin-bottom:1.5rem;color:#f97316"><i class="fas fa-user-edit mr-2"></i>Edit Artist Profile</h3>
+
+      <!-- Profile Photo Upload -->
+      <div style="margin-bottom:1.5rem;text-align:center">
+        <div style="position:relative;display:inline-block">
+          <div id="profilePhotoPreview" style="width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;margin:0 auto;overflow:hidden;border:3px solid rgba(249,115,22,0.5);cursor:pointer" onclick="document.getElementById('profilePhotoInput').click()">
+            ${photoSrc ? '<img id="profilePhotoImg" src="'+photoSrc+'" style="width:100%;height:100%;object-fit:cover">' : '<span id="profilePhotoInitial">'+(p.name?p.name[0]:'?')+'</span>'}
+          </div>
+          <div style="position:absolute;bottom:0;right:0;width:28px;height:28px;background:#f97316;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--card)" onclick="document.getElementById('profilePhotoInput').click()">
+            <i class="fas fa-camera" style="font-size:11px;color:white"></i>
+          </div>
+        </div>
+        <input type="file" id="profilePhotoInput" accept="image/*" style="display:none" onchange="previewProfilePhoto(this)">
+        <div style="font-size:11px;color:#92400e;margin-top:8px">Click on photo to change · Max 500KB · JPG/PNG</div>
+        <input type="hidden" id="pPhotoUrl" value="${photoSrc}">
+      </div>
+
       <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
         <div><label class="lbl">Stage Name</label><input id="pStageName" class="bma-input" value="${p.stage_name||''}" placeholder="Your stage name"></div>
         <div><label class="lbl">Category</label>
@@ -945,12 +1030,29 @@ function toggleIndustry(val, labelEl) {
   }
 }
 
+function previewProfilePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 600 * 1024) { notify('Image must be under 500KB. Please compress it.', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    const preview = document.getElementById('profilePhotoPreview');
+    preview.innerHTML = '<img src="'+dataUrl+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+    document.getElementById('pPhotoUrl').value = dataUrl;
+    notify('✅ Photo ready to save!', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
 async function saveArtistProfile() {
   const langs = document.getElementById('pLangs').value.split(',').map(l => l.trim()).filter(Boolean);
   // Collect selected industries from checkboxes
   const industryCheckboxes = document.querySelectorAll('#pIndustriesBox input[type="checkbox"]:checked');
   const industries = Array.from(industryCheckboxes).map(cb => cb.value);
   if (industries.length === 0) return notify('कमीत कमी एक Industry select करा!', 'error');
+
+  const photoUrl = document.getElementById('pPhotoUrl')?.value || '';
 
   const data = {
     stage_name: document.getElementById('pStageName').value,
@@ -962,13 +1064,17 @@ async function saveArtistProfile() {
     state: document.getElementById('pState').value,
     bio: document.getElementById('pBio').value,
     languages: JSON.stringify(langs),
+    profile_photo_url: photoUrl || null,
     social_instagram: document.getElementById('pInsta').value,
     social_youtube: document.getElementById('pYT').value,
     social_facebook: document.getElementById('pFB').value,
     imdb_url: document.getElementById('pIMDB').value
   };
+  const btn = document.querySelector('[onclick="saveArtistProfile()"]');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...'; }
   const res = await api('PUT', '/api/artists/profile', data);
-  if (res.success) { notify('✅ Profile saved! Industries: ' + industries.join(', '), 'success'); renderArtistDashboard(); }
+  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save mr-2"></i>Save Profile'; }
+  if (res.success) { notify('✅ Profile saved successfully!', 'success'); renderArtistDashboard(); }
   else notify(res.error || 'Failed to save', 'error');
 }
 
@@ -990,7 +1096,7 @@ async function renderArtistWorks() {
       </div>
       <button class="btn-primary" onclick="showAddWork()"><i class="fas fa-plus mr-2"></i>Add Work</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem" id="worksList">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem" id="worksList">
       ${works.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b;grid-column:1/-1">No works added yet. Add your movies, nataks, albums!</div>' :
         works.map(w => workCard(w)).join('')}
     </div>
@@ -1402,7 +1508,7 @@ async function renderCreateEvent() {
         <label class="lbl">Event Title *</label>
         <input id="evTitle" class="bma-input" placeholder="E.g. Annual Company Gathering 2025">
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem">
+      <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem">
         <div><label class="lbl">Event Type *</label>
           <select id="evType" class="bma-input" onchange="updateEventSearch()">
             ${['corporate','wedding','concert','natak','film_shoot','tv_shoot','daily_soap','other'].map(t => `<option value="${t}">${t.replace('_',' ').toUpperCase()}</option>`).join('')}
@@ -1429,14 +1535,18 @@ async function renderCreateEvent() {
         <input id="evVenue" class="bma-input" placeholder="Hotel Grand Hyatt, BKC">
       </div>
       <div style="margin-bottom:1rem">
+        <label class="lbl">Event Description</label>
+        <textarea id="evDesc" class="bma-input" rows="2" placeholder="Describe your event..."></textarea>
+      </div>
+      <div style="margin-bottom:1rem">
         <label class="lbl">Audience Size (approx)</label>
         <input id="evAudience" class="bma-input" type="number" placeholder="500">
       </div>
       <div style="margin-bottom:1.5rem">
         <label class="lbl">Special Requirements</label>
-        <textarea id="evReq" class="bma-input" rows="2" placeholder="Any specific requirements..."></textarea>
+        <textarea id="evReq" class="bma-input" rows="2" placeholder="Any specific requirements for the artist..."></textarea>
       </div>
-      <button class="btn-gold" style="padding:12px 32px;font-size:1rem" onclick="createEvent()">
+      <button class="btn-gold" style="padding:12px 32px;font-size:1rem;width:100%" id="createEventBtn" onclick="createEvent()">
         <i class="fas fa-search mr-2"></i>Create Event & Find Artists
       </button>
     </div>
@@ -1448,26 +1558,46 @@ async function renderCreateEvent() {
 let currentEventId = null;
 
 async function createEvent() {
+  const titleEl = document.getElementById('evTitle');
+  const dateEl = document.getElementById('evDate');
+  const budMinEl = document.getElementById('evBudgetMin');
+  const budMaxEl = document.getElementById('evBudgetMax');
+
+  if (!titleEl?.value.trim()) return notify('कृपया Event Title टाका!', 'error');
+  if (!dateEl?.value) return notify('कृपया Event Date select करा!', 'error');
+  if (!budMinEl?.value) return notify('कृपया Min Budget टाका!', 'error');
+  if (!budMaxEl?.value) return notify('कृपया Max Budget टाका!', 'error');
+
   const data = {
-    title: document.getElementById('evTitle').value,
+    title: titleEl.value.trim(),
+    description: document.getElementById('evDesc')?.value || '',
     event_type: document.getElementById('evType').value,
-    event_date: document.getElementById('evDate').value,
-    budget_min: parseInt(document.getElementById('evBudgetMin').value),
-    budget_max: parseInt(document.getElementById('evBudgetMax').value),
-    city: document.getElementById('evCity').value,
-    duration_hours: parseInt(document.getElementById('evDuration').value) || 2,
-    venue: document.getElementById('evVenue').value,
-    audience_size: parseInt(document.getElementById('evAudience').value) || null,
-    requirements: document.getElementById('evReq').value
+    event_date: dateEl.value,
+    budget_min: parseInt(budMinEl.value),
+    budget_max: parseInt(budMaxEl.value),
+    city: document.getElementById('evCity')?.value || '',
+    duration_hours: parseInt(document.getElementById('evDuration')?.value) || 2,
+    venue: document.getElementById('evVenue')?.value || '',
+    audience_size: parseInt(document.getElementById('evAudience')?.value) || null,
+    requirements: document.getElementById('evReq')?.value || ''
   };
-  if (!data.title || !data.event_date || !data.budget_min || !data.budget_max) {
-    return notify('Please fill all required fields', 'error');
-  }
+
+  const btn = document.getElementById('createEventBtn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creating Event...'; }
+
   const res = await api('POST', '/api/events', data);
-  if (res.error) return notify(res.error, 'error');
+
+  if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-search mr-2"></i>Create Event & Find Artists'; }
+
+  if (res.error) return notify('Error: ' + res.error, 'error');
   currentEventId = res.event_id;
-  notify('Event created! Here are matching artists 🎉', 'success');
+  notify('🎉 Event created! Matching artists found!', 'success');
   renderSuggestedArtists(res.suggested_artists || [], data.budget_max);
+  // Scroll to suggestions
+  setTimeout(() => {
+    const el = document.getElementById('suggestedArtists');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
 }
 
 function renderSuggestedArtists(artists, budgetMax) {
@@ -1479,7 +1609,7 @@ function renderSuggestedArtists(artists, budgetMax) {
   }
   container.innerHTML = `
     <h3 style="font-weight:700;color:#f59e0b;margin-bottom:1rem"><i class="fas fa-star mr-2"></i>Matching Artists (${artists.length} found)</h3>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem">
       ${artists.map(a => `
         <div class="bma-card" style="padding:1.2rem">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">

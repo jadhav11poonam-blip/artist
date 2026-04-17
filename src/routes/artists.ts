@@ -99,7 +99,7 @@ artists.put('/profile', async (c) => {
     if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
 
     const body = await c.req.json()
-    const { stage_name, bio, category, sub_categories, industry, industries, languages, experience_years, city, state, profile_banner_url, portfolio_images, portfolio_videos, social_instagram, social_youtube, social_facebook, social_twitter, imdb_url } = body
+    const { stage_name, bio, category, sub_categories, industry, industries, languages, experience_years, city, state, profile_photo_url, profile_banner_url, portfolio_images, portfolio_videos, social_instagram, social_youtube, social_facebook, social_twitter, imdb_url } = body
 
     // Support both single industry (legacy) and multiple industries (new)
     const industriesJson = industries && Array.isArray(industries) && industries.length > 0
@@ -110,18 +110,19 @@ artists.put('/profile', async (c) => {
       UPDATE artist_profiles SET
         stage_name = ?, bio = ?, category = ?, sub_categories = ?, industry = ?,
         industries = ?, languages = ?, experience_years = ?, city = ?, state = ?,
-        profile_banner_url = ?, portfolio_images = ?, portfolio_videos = ?,
+        profile_photo_url = ?, profile_banner_url = ?, portfolio_images = ?, portfolio_videos = ?,
         social_instagram = ?, social_youtube = ?, social_facebook = ?,
         social_twitter = ?, imdb_url = ?, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ?
     `).bind(
-      stage_name, bio, category, sub_categories,
-      industries && industries.length > 0 ? industries[0] : industry,
-      industriesJson,
-      languages, experience_years, city, state,
-      profile_banner_url, portfolio_images, portfolio_videos,
-      social_instagram, social_youtube, social_facebook,
-      social_twitter, imdb_url, user.userId
+      stage_name || null, bio || null, category || null, sub_categories || null,
+      industries && industries.length > 0 ? industries[0] : (industry || null),
+      industriesJson || null,
+      languages || null, experience_years || 0, city || null, state || null,
+      profile_photo_url || null, profile_banner_url || null,
+      portfolio_images || null, portfolio_videos || null,
+      social_instagram || null, social_youtube || null, social_facebook || null,
+      social_twitter || null, imdb_url || null, user.userId
     ).run()
 
     return c.json({ success: true, message: 'Profile updated successfully' })

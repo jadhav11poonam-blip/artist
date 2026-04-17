@@ -27,7 +27,11 @@ events.post('/', async (c) => {
     const result = await c.env.DB.prepare(`
       INSERT INTO events (organizer_id, title, description, event_type, event_date, event_time, duration_hours, venue, city, state, budget_min, budget_max, audience_size, requirements)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(user.userId, title, description, event_type, event_date, event_time, duration_hours || 2, venue, city, state, budget_min, budget_max, audience_size, requirements).run()
+    `).bind(
+      user.userId, title, description || null, event_type, event_date,
+      event_time || null, duration_hours || 2, venue || null, city || null, state || null,
+      budget_min, budget_max, audience_size || null, requirements || null
+    ).run()
 
     const eventId = result.meta.last_row_id
 

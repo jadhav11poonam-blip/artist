@@ -256,6 +256,32 @@ function getHTML(): string {
       .bottom-nav-item span { display:none; }
       .bottom-nav-item { padding:8px 4px; }
       .bottom-nav-item i { font-size:20px; margin-bottom:0; }
+      /* Stats 2 col on very small */
+      .stats-grid { grid-template-columns:repeat(2,1fr) !important; gap:0.5rem !important; }
+      /* Topbar title shorter */
+      #pageTitle { max-width:130px !important; font-size:0.85rem !important; }
+    }
+
+    /* Universal mobile helpers applied via JS */
+    @media (max-width: 768px) {
+      /* All inline grid 2-col become 1-col */
+      [style*="grid-template-columns:1fr 1fr"],
+      [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+      /* All repeat 3/4 grids become 2-col */
+      [style*="repeat(3,1fr)"],
+      [style*="repeat(4,1fr)"] { grid-template-columns: repeat(2,1fr) !important; }
+      /* Auto-fit min 280px reduce to min 140px */
+      [style*="minmax(280px"] { grid-template-columns: repeat(auto-fill,minmax(140px,1fr)) !important; }
+      [style*="minmax(180px"] { grid-template-columns: repeat(2,1fr) !important; }
+      /* Bma card padding reduce */
+      .bma-card { overflow: visible !important; }
+      /* Prevent horizontal overflow */
+      #pageContent > * { max-width: 100%; overflow-x: hidden; }
+      /* Full width buttons on mobile inside cards */
+      .bma-card button.btn-primary,
+      .bma-card button.btn-gold { min-width: 0; }
+      /* Flex items wrap on mobile */
+      [style*="display:flex"][style*="gap"] { flex-wrap: wrap; }
     }
   </style>
 </head>
