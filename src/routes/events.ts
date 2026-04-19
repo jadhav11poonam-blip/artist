@@ -1,4 +1,4 @@
-// Events & Bookings Routes - Book My Artist
+// Events & Bookings Routes - ArtistHub
 import { Hono } from 'hono'
 import { Bindings } from '../types'
 import { verifyJWT, getAuthToken } from '../utils/auth'
@@ -8,7 +8,7 @@ const events = new Hono<{ Bindings: Bindings }>()
 async function getCurrentUser(c: any) {
   const token = getAuthToken(c.req.header('Authorization'))
   if (!token) return null
-  return verifyJWT(token, c.env.JWT_SECRET || 'bma_secret_2024')
+  return verifyJWT(token, c.env.JWT_SECRET || 'ah_secret_2024')
 }
 
 // POST /api/events - Create event

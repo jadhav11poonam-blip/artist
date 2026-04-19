@@ -1,4 +1,4 @@
-// Book My Artist - TypeScript Types
+// ArtistHub - TypeScript Types
 
 export type UserRole = 'super_admin' | 'artist' | 'organizer';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';

@@ -1,5 +1,5 @@
 // ===========================
-// Book My Artist - Frontend App
+// ArtistHub - Frontend App
 // ===========================
 
 const API = '';
@@ -8,7 +8,7 @@ let selectedRole = 'organizer';
 
 // ---- API Helper ----
 async function api(method, url, data = null) {
-  const token = localStorage.getItem('bma_token');
+  const token = localStorage.getItem('ah_token');
   const opts = {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }
@@ -68,8 +68,8 @@ async function doLogin() {
   if (!email || !password) return notify('Enter email and password', 'error');
   const res = await api('POST', '/api/auth/login', { email, password });
   if (res.error) return notify(res.error, 'error');
-  localStorage.setItem('bma_token', res.token);
-  localStorage.setItem('bma_user', JSON.stringify(res.user));
+  localStorage.setItem('ah_token', res.token);
+  localStorage.setItem('ah_user', JSON.stringify(res.user));
   currentUser = res.user;
   closeModal('loginModal');
   notify('Welcome back, ' + res.user.name + '!');
@@ -90,8 +90,8 @@ async function doRegister() {
 
   const res = await api('POST', '/api/auth/register', { name, email, phone, password, role: selectedRole, referral_code: referral_code || undefined });
   if (res.error) return notify(res.error, 'error');
-  localStorage.setItem('bma_token', res.token);
-  localStorage.setItem('bma_user', JSON.stringify(res.user));
+  localStorage.setItem('ah_token', res.token);
+  localStorage.setItem('ah_user', JSON.stringify(res.user));
   currentUser = res.user;
   closeModal('registerModal');
   notify(res.message || 'Registered successfully!');
@@ -99,8 +99,8 @@ async function doRegister() {
 }
 
 function logout() {
-  localStorage.removeItem('bma_token');
-  localStorage.removeItem('bma_user');
+  localStorage.removeItem('ah_token');
+  localStorage.removeItem('ah_user');
   currentUser = null;
   showApp('landingPage');
   notify('Logged out successfully', 'info');
@@ -315,7 +315,7 @@ async function renderAdminDashboard() {
       ${statCard('Revenue', '₹' + fmtNum(s.platform_revenue), 'fa-rupee-sign', '#f43f5e')}
     </div>
     <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:#f59e0b"><i class="fas fa-clock mr-2"></i>Pending Artist Approvals (${res.recent_pending_artists?.length || 0})</h3>
         ${(res.recent_pending_artists || []).length === 0 ? '<div style="color:#64748b;text-align:center;padding:1rem">All caught up! ✅</div>' :
           (res.recent_pending_artists || []).map(a => `
@@ -331,7 +331,7 @@ async function renderAdminDashboard() {
           </div>`).join('')}
         <button class="btn-outline" style="width:100%;margin-top:1rem;font-size:13px" onclick="renderArtistApprovals()">View All Pending →</button>
       </div>
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;color:#a78bfa"><i class="fas fa-calendar-alt mr-2"></i>Recent Events</h3>
         ${(res.recent_events || []).length === 0 ? '<div style="color:#64748b;text-align:center;padding:1rem">No events yet</div>' :
           (res.recent_events || []).map(e => `
@@ -345,7 +345,7 @@ async function renderAdminDashboard() {
 }
 
 function statCard(label, val, icon, color, fn = '') {
-  return `<div class="bma-card" style="padding:1rem 1.2rem;cursor:${fn?'pointer':'default'}" ${fn?`onclick="${fn}()"`:''}> 
+  return `<div class="ah-card" style="padding:1rem 1.2rem;cursor:${fn?'pointer':'default'}" ${fn?`onclick="${fn}()"`:''}> 
     <div style="display:flex;align-items:center;gap:10px">
       <div style="width:42px;height:42px;border-radius:10px;background:${color}22;display:flex;align-items:center;justify-content:center;flex-shrink:0">
         <i class="fas ${icon}" style="color:${color};font-size:1.1rem"></i>
@@ -368,14 +368,14 @@ async function renderArtistApprovals() {
       <h2 style="font-size:1.3rem;font-weight:700">Pending Artist Approvals <span style="color:#ef4444">(${(res.artists||[]).length})</span></h2>
     </div>
     ${(res.artists||[]).length === 0 
-      ? '<div class="bma-card" style="padding:3rem;text-align:center;color:#64748b"><i class="fas fa-check-circle" style="font-size:3rem;color:#10b981;display:block;margin-bottom:1rem"></i>No pending approvals!</div>'
+      ? '<div class="ah-card" style="padding:3rem;text-align:center;color:#64748b"><i class="fas fa-check-circle" style="font-size:3rem;color:#10b981;display:block;margin-bottom:1rem"></i>No pending approvals!</div>'
       : `<div style="display:grid;gap:1rem">${(res.artists||[]).map(a => artistApprovalCard(a)).join('')}</div>`
     }
   `;
 }
 
 function artistApprovalCard(a) {
-  return `<div class="bma-card" style="padding:1.5rem">
+  return `<div class="ah-card" style="padding:1.5rem">
     <div style="display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap">
       <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#4f46e5);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0">${a.name?a.name[0].toUpperCase():'A'}</div>
       <div style="flex:1;min-width:200px">
@@ -418,8 +418,8 @@ async function renderAllArtists() {
   const res = await api('GET', '/api/admin/artists');
   document.getElementById('pageContent').innerHTML = `
     <div style="margin-bottom:1rem;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <input type="text" placeholder="Search artists..." class="bma-input" style="max-width:300px" oninput="filterAdminArtists(this.value)">
-      <select class="bma-input" style="max-width:160px" onchange="filterAdminArtistsByStatus(this.value)">
+      <input type="text" placeholder="Search artists..." class="ah-input" style="max-width:300px" oninput="filterAdminArtists(this.value)">
+      <select class="ah-input" style="max-width:160px" onchange="filterAdminArtistsByStatus(this.value)">
         <option value="">All Status</option>
         <option value="approved">Approved</option>
         <option value="pending">Pending</option>
@@ -428,7 +428,7 @@ async function renderAllArtists() {
     </div>
     <div style="display:grid;gap:10px" id="adminArtistList">
       ${(res.artists||[]).map(a => `
-        <div class="bma-card" style="padding:0.9rem">
+        <div class="ah-card" style="padding:0.9rem">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
             <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0">${a.name?a.name[0]:''}</div>
             <div style="min-width:0;flex:1">
@@ -477,11 +477,11 @@ function showResetPasswordModal(userId, artistLabel) {
       </div>
       <div style="margin-bottom:1rem">
         <label style="font-size:13px;color:#94a3b8;display:block;margin-bottom:6px">New Password <span style="color:#ef4444">*</span></label>
-        <input type="text" id="resetPwdInput" class="bma-input" placeholder="नवीन password टाका (min 6 chars)" autocomplete="off">
+        <input type="text" id="resetPwdInput" class="ah-input" placeholder="नवीन password टाका (min 6 chars)" autocomplete="off">
       </div>
       <div style="margin-bottom:1.5rem">
         <label style="font-size:13px;color:#94a3b8;display:block;margin-bottom:6px">Confirm Password <span style="color:#ef4444">*</span></label>
-        <input type="text" id="resetPwdConfirm" class="bma-input" placeholder="Confirm password" autocomplete="off">
+        <input type="text" id="resetPwdConfirm" class="ah-input" placeholder="Confirm password" autocomplete="off">
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <button class="btn-outline" onclick="document.getElementById('resetPwdModal').remove()">
@@ -541,9 +541,9 @@ async function renderAdminReferrals() {
       <h3 style="font-weight:700;color:#fef3c7"><i class="fas fa-share-alt mr-2" style="color:#f97316"></i>All Referral Commissions (2% per event)</h3>
     </div>
     <div style="display:grid;gap:10px">
-      ${commissions.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No referral commissions yet.<br><small>Artists can refer other artists using their unique referral link.</small></div>' :
+      ${commissions.length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No referral commissions yet.<br><small>Artists can refer other artists using their unique referral link.</small></div>' :
         commissions.map(r => `
-          <div class="bma-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div class="ah-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
             <div>
               <div style="font-weight:700;color:#fef3c7">
                 <i class="fas fa-user-plus mr-1" style="color:#f97316"></i>
@@ -582,7 +582,7 @@ async function renderArtistReferral() {
   setPage('Refer & Earn');
   document.getElementById('pageContent').innerHTML = '<div style="text-align:center;padding:3rem"><i class="fas fa-spinner fa-spin" style="font-size:2rem;color:#f97316"></i></div>';
   const res = await api('GET', '/api/artists/referral/info');
-  if (res.error) return (document.getElementById('pageContent').innerHTML = '<div class="bma-card" style="padding:2rem;text-align:center;color:#ef4444">' + res.error + '</div>');
+  if (res.error) return (document.getElementById('pageContent').innerHTML = '<div class="ah-card" style="padding:2rem;text-align:center;color:#ef4444">' + res.error + '</div>');
 
   const code = res.referral_code || '';
   const referralLink = window.location.origin + '/?ref=' + code;
@@ -601,7 +601,7 @@ async function renderArtistReferral() {
     </div>
 
     <!-- Referral Link Card -->
-    <div class="bma-card gradient-border" style="padding:2rem;margin-bottom:1.5rem">
+    <div class="ah-card gradient-border" style="padding:2rem;margin-bottom:1.5rem">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.5rem">
         <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:1.5rem">🔗</div>
         <div>
@@ -656,7 +656,7 @@ async function renderArtistReferral() {
     </div>
 
     <!-- Referred Artists -->
-    <div class="bma-card" style="padding:1.5rem;margin-bottom:1.5rem">
+    <div class="ah-card" style="padding:1.5rem;margin-bottom:1.5rem">
       <h3 style="font-weight:700;color:#fef3c7;margin-bottom:1rem"><i class="fas fa-users mr-2" style="color:#f97316"></i>तुम्ही Refer केलेले Artists (${referred.length})</h3>
       ${referred.length === 0 ? '<div style="text-align:center;color:#64748b;padding:1rem">अजून कोणी join केले नाही. तुमचा referral link share करा!</div>' :
         referred.map(r => `
@@ -673,7 +673,7 @@ async function renderArtistReferral() {
     </div>
 
     <!-- Commission History -->
-    <div class="bma-card" style="padding:1.5rem">
+    <div class="ah-card" style="padding:1.5rem">
       <h3 style="font-weight:700;color:#fef3c7;margin-bottom:1rem"><i class="fas fa-history mr-2" style="color:#10b981"></i>Commission History</h3>
       ${commissions.length === 0 ? '<div style="text-align:center;color:#64748b;padding:1rem">अजून कोणतेही commissions नाहीत.<br><small>तुमच्या referred artists चे events complete झाल्यावर येईल.</small></div>' :
         commissions.map(c => `
@@ -704,7 +704,7 @@ function copyToClipboard(text, type) {
 }
 
 function shareWhatsApp(link) {
-  const msg = encodeURIComponent('🎬 Book My Artist वर join व्हा!\n\nमाझ्या referral link वरून register करा आणि India च्या premier artist booking platform वर तुमचे events book करा.\n\n👉 ' + link + '\n\n#BookMyArtist #ArtistBooking');
+  const msg = encodeURIComponent('🎬 ArtistHub वर join व्हा!\n\nमाझ्या referral link वरून register करा आणि India च्या premier artist booking platform वर तुमचे events book करा.\n\n👉 ' + link + '\n\n#ArtistHub #ArtistBooking');
   window.open('https://wa.me/?text=' + msg, '_blank');
 }
 
@@ -715,9 +715,9 @@ async function renderAdminEvents() {
   const res = await api('GET', '/api/admin/events');
   document.getElementById('pageContent').innerHTML = `
     <div style="display:grid;gap:10px">
-      ${(res.events||[]).length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No events yet</div>' :
+      ${(res.events||[]).length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No events yet</div>' :
         (res.events||[]).map(e => `
-          <div class="bma-card" style="padding:1.2rem">
+          <div class="ah-card" style="padding:1.2rem">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
               <div>
                 <div style="font-weight:700;font-size:1rem">${e.title}</div>
@@ -744,9 +744,9 @@ async function renderAdminPayments() {
   const res = await api('GET', '/api/admin/payments');
   document.getElementById('pageContent').innerHTML = `
     <div style="display:grid;gap:10px">
-      ${(res.payments||[]).length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No payments yet</div>' :
+      ${(res.payments||[]).length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No payments yet</div>' :
         (res.payments||[]).map(p => `
-          <div class="bma-card" style="padding:1.2rem">
+          <div class="ah-card" style="padding:1.2rem">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
               <div>
                 <div style="font-weight:700">${p.event_title}</div>
@@ -783,11 +783,11 @@ async function renderAdminUsers() {
   document.getElementById('pageContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
       <h3 style="font-weight:700;color:#fef3c7;margin:0"><i class="fas fa-users mr-2"></i>All Users (${(res.users||[]).length})</h3>
-      <input class="bma-input" style="max-width:220px;padding:8px 12px;font-size:13px" placeholder="🔍 Search users..." oninput="filterUsersList(this.value)">
+      <input class="ah-input" style="max-width:220px;padding:8px 12px;font-size:13px" placeholder="🔍 Search users..." oninput="filterUsersList(this.value)">
     </div>
     <div id="usersList" style="display:grid;gap:8px">
       ${(res.users||[]).map(u => `
-        <div class="bma-card user-card" style="padding:1rem" data-name="${u.name||''}" data-email="${u.email||''}">
+        <div class="ah-card user-card" style="padding:1rem" data-name="${u.name||''}" data-email="${u.email||''}">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
             <div style="display:flex;align-items:center;gap:10px">
               <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${roleColors[u.role]||'#7c3aed'},${roleColors[u.role]||'#4f46e5'}99);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0">${u.name?u.name[0].toUpperCase():''}</div>
@@ -832,11 +832,11 @@ function showUserResetPwd(userId, userName, userEmail) {
       </div>
       <div style="margin-bottom:10px">
         <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:6px">New Password</label>
-        <input type="password" id="userNewPwd" class="bma-input" placeholder="Min 6 characters" autocomplete="new-password">
+        <input type="password" id="userNewPwd" class="ah-input" placeholder="Min 6 characters" autocomplete="new-password">
       </div>
       <div style="margin-bottom:1.5rem">
         <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:6px">Confirm Password</label>
-        <input type="password" id="userConfirmPwd" class="bma-input" placeholder="Re-enter password">
+        <input type="password" id="userConfirmPwd" class="ah-input" placeholder="Re-enter password">
       </div>
       <div style="display:flex;gap:10px">
         <button class="btn-outline" style="flex:1" onclick="document.getElementById('userResetPwdModal').remove()">Cancel</button>
@@ -877,7 +877,7 @@ async function renderArtistDashboard() {
   const statusColors = { pending: '#f59e0b', approved: '#10b981', rejected: '#ef4444' };
   const statusMsg = { pending: '⏳ Your profile is under review by admin.', approved: '✅ Your profile is live and visible to organizers!', rejected: '❌ Your profile was rejected. Please contact support.' };
   document.getElementById('pageContent').innerHTML = `
-    <div class="bma-card gradient-border" style="padding:1.5rem;margin-bottom:1.5rem">
+    <div class="ah-card gradient-border" style="padding:1.5rem;margin-bottom:1.5rem">
       <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
         <div style="width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;flex-shrink:0;overflow:hidden;border:3px solid rgba(249,115,22,0.4)">
           ${(p.profile_photo_url||p.avatar_url) ? '<img src="'+(p.profile_photo_url||p.avatar_url)+'" style="width:100%;height:100%;object-fit:cover">' : (p.name?p.name[0]:'')}
@@ -899,7 +899,7 @@ async function renderArtistDashboard() {
       ${statCard('Rating', p.rating ? p.rating.toFixed(1) + '⭐' : 'N/A', 'fa-star', '#f43f5e')}
     </div>
     <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex-wrap:wrap">
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-weight:700;margin-bottom:1rem;color:#f59e0b"><i class="fas fa-tags mr-2"></i>My Rates</h3>
         ${(p.rates||[]).length === 0 ? '<div style="color:#64748b;font-size:13px">No rates added. <a href="#" onclick="renderArtistRates()" style="color:#a78bfa">Add rates →</a></div>' :
           (p.rates||[]).map(r => `
@@ -909,7 +909,7 @@ async function renderArtistDashboard() {
             </div>`).join('')}
         <button class="btn-outline" style="width:100%;margin-top:1rem;font-size:13px" onclick="renderArtistRates()">Manage Rates →</button>
       </div>
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-weight:700;margin-bottom:1rem;color:#a78bfa"><i class="fas fa-film mr-2"></i>Recent Works</h3>
         ${(p.works||[]).slice(0,3).length === 0 ? '<div style="color:#64748b;font-size:13px">No works added. <a href="#" onclick="renderArtistWorks()" style="color:#a78bfa">Add works →</a></div>' :
           (p.works||[]).slice(0,3).map(w => `
@@ -931,7 +931,7 @@ async function renderArtistProfile() {
   const langs = p.languages ? JSON.parse(p.languages) : [];
   const photoSrc = p.profile_photo_url || p.avatar_url || '';
   document.getElementById('pageContent').innerHTML = `
-    <div class="bma-card" style="padding:2rem;max-width:700px;margin:0 auto">
+    <div class="ah-card" style="padding:2rem;max-width:700px;margin:0 auto">
       <h3 style="font-weight:700;margin-bottom:1.5rem;color:#f97316"><i class="fas fa-user-edit mr-2"></i>Edit Artist Profile</h3>
 
       <!-- Profile Photo Upload -->
@@ -950,9 +950,9 @@ async function renderArtistProfile() {
       </div>
 
       <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
-        <div><label class="lbl">Stage Name</label><input id="pStageName" class="bma-input" value="${p.stage_name||''}" placeholder="Your stage name"></div>
+        <div><label class="lbl">Stage Name</label><input id="pStageName" class="ah-input" value="${p.stage_name||''}" placeholder="Your stage name"></div>
         <div><label class="lbl">Category</label>
-          <select id="pCategory" class="bma-input">
+          <select id="pCategory" class="ah-input">
             ${['actor','singer','dancer','comedian','anchor','band','other'].map(c => `<option value="${c}" ${p.category===c?'selected':''}>${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('')}
           </select>
         </div>
@@ -994,19 +994,19 @@ async function renderArtistProfile() {
           </div>
           <div style="font-size:11px;color:#92400e;margin-top:4px"><i class="fas fa-info-circle mr-1"></i>Orange highlight म्हणजे selected. Click करून toggle करा.</div>
         </div>
-        <div><label class="lbl">Experience (Years)</label><input id="pExp" class="bma-input" type="number" value="${p.experience_years||0}"></div>
-        <div><label class="lbl">City</label><input id="pCity" class="bma-input" value="${p.city||''}" placeholder="Mumbai"></div>
-        <div><label class="lbl">State</label><input id="pState" class="bma-input" value="${p.state||''}" placeholder="Maharashtra"></div>
+        <div><label class="lbl">Experience (Years)</label><input id="pExp" class="ah-input" type="number" value="${p.experience_years||0}"></div>
+        <div><label class="lbl">City</label><input id="pCity" class="ah-input" value="${p.city||''}" placeholder="Mumbai"></div>
+        <div><label class="lbl">State</label><input id="pState" class="ah-input" value="${p.state||''}" placeholder="Maharashtra"></div>
       </div>
-      <div style="margin-bottom:1rem"><label class="lbl">Bio / About You</label><textarea id="pBio" class="bma-input" rows="3" placeholder="Tell organizers about yourself...">${p.bio||''}</textarea></div>
-      <div style="margin-bottom:1rem"><label class="lbl">Languages (comma separated)</label><input id="pLangs" class="bma-input" value="${langs.join(', ')}" placeholder="Hindi, Marathi, English"></div>
+      <div style="margin-bottom:1rem"><label class="lbl">Bio / About You</label><textarea id="pBio" class="ah-input" rows="3" placeholder="Tell organizers about yourself...">${p.bio||''}</textarea></div>
+      <div style="margin-bottom:1rem"><label class="lbl">Languages (comma separated)</label><input id="pLangs" class="ah-input" value="${langs.join(', ')}" placeholder="Hindi, Marathi, English"></div>
       <div style="margin-bottom:1.5rem">
         <h4 style="font-size:14px;font-weight:700;color:#94a3b8;margin-bottom:10px">Social Media & Links</h4>
         <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div><label class="lbl"><i class="fab fa-instagram" style="color:#e4405f"></i> Instagram URL</label><input id="pInsta" class="bma-input" value="${p.social_instagram||''}" placeholder="https://instagram.com/..."></div>
-          <div><label class="lbl"><i class="fab fa-youtube" style="color:#ff0000"></i> YouTube URL</label><input id="pYT" class="bma-input" value="${p.social_youtube||''}" placeholder="https://youtube.com/..."></div>
-          <div><label class="lbl"><i class="fab fa-facebook" style="color:#1877f2"></i> Facebook URL</label><input id="pFB" class="bma-input" value="${p.social_facebook||''}" placeholder="https://facebook.com/..."></div>
-          <div><label class="lbl">IMDb URL</label><input id="pIMDB" class="bma-input" value="${p.imdb_url||''}" placeholder="https://imdb.com/name/..."></div>
+          <div><label class="lbl"><i class="fab fa-instagram" style="color:#e4405f"></i> Instagram URL</label><input id="pInsta" class="ah-input" value="${p.social_instagram||''}" placeholder="https://instagram.com/..."></div>
+          <div><label class="lbl"><i class="fab fa-youtube" style="color:#ff0000"></i> YouTube URL</label><input id="pYT" class="ah-input" value="${p.social_youtube||''}" placeholder="https://youtube.com/..."></div>
+          <div><label class="lbl"><i class="fab fa-facebook" style="color:#1877f2"></i> Facebook URL</label><input id="pFB" class="ah-input" value="${p.social_facebook||''}" placeholder="https://facebook.com/..."></div>
+          <div><label class="lbl">IMDb URL</label><input id="pIMDB" class="ah-input" value="${p.imdb_url||''}" placeholder="https://imdb.com/name/..."></div>
         </div>
       </div>
       <button class="btn-primary" style="padding:12px 32px" onclick="saveArtistProfile()"><i class="fas fa-save mr-2"></i>Save Profile</button>
@@ -1097,7 +1097,7 @@ async function renderArtistWorks() {
       <button class="btn-primary" onclick="showAddWork()"><i class="fas fa-plus mr-2"></i>Add Work</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem" id="worksList">
-      ${works.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b;grid-column:1/-1">No works added yet. Add your movies, nataks, albums!</div>' :
+      ${works.length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b;grid-column:1/-1">No works added yet. Add your movies, nataks, albums!</div>' :
         works.map(w => workCard(w)).join('')}
     </div>
   `;
@@ -1106,7 +1106,7 @@ async function renderArtistWorks() {
 function workCard(w) {
   const typeIcons = { movie:'🎬', web_series:'📺', natak:'🎭', album:'🎵', tv_show:'📡', advertisement:'📢', other:'🎪' };
   const statusColors = { released:'#10b981', upcoming:'#f59e0b', ongoing:'#3b82f6' };
-  return `<div class="bma-card" style="padding:1.2rem" data-status="${w.status}">
+  return `<div class="ah-card" style="padding:1.2rem" data-status="${w.status}">
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <span style="font-size:1.5rem">${typeIcons[w.type]||'🎪'}</span>
@@ -1148,29 +1148,29 @@ function showWorkModal(work = null) {
     <div class="modal">
       <h3 style="font-weight:700;color:#a78bfa;margin-bottom:1.5rem">${work ? 'Edit' : 'Add'} Work / Credit</h3>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-        <div><label class="lbl">Title *</label><input id="wTitle" class="bma-input" value="${work?.title||''}" placeholder="Movie/Show/Album title"></div>
+        <div><label class="lbl">Title *</label><input id="wTitle" class="ah-input" value="${work?.title||''}" placeholder="Movie/Show/Album title"></div>
         <div><label class="lbl">Type *</label>
-          <select id="wType" class="bma-input">
+          <select id="wType" class="ah-input">
             ${['movie','web_series','natak','album','tv_show','advertisement','other'].map(t => `<option value="${t}" ${work?.type===t?'selected':''}>${t.replace('_',' ')}</option>`).join('')}
           </select>
         </div>
-        <div><label class="lbl">Your Role</label><input id="wRole" class="bma-input" value="${work?.role||''}" placeholder="Lead Actor, Playback Singer..."></div>
-        <div><label class="lbl">Year</label><input id="wYear" class="bma-input" type="number" value="${work?.year||new Date().getFullYear()}" min="1950" max="2030"></div>
+        <div><label class="lbl">Your Role</label><input id="wRole" class="ah-input" value="${work?.role||''}" placeholder="Lead Actor, Playback Singer..."></div>
+        <div><label class="lbl">Year</label><input id="wYear" class="ah-input" type="number" value="${work?.year||new Date().getFullYear()}" min="1950" max="2030"></div>
         <div><label class="lbl">Status</label>
-          <select id="wStatus" class="bma-input">
+          <select id="wStatus" class="ah-input">
             <option value="released" ${work?.status==='released'?'selected':''}>Released</option>
             <option value="ongoing" ${work?.status==='ongoing'?'selected':''}>Ongoing / Current</option>
             <option value="upcoming" ${work?.status==='upcoming'?'selected':''}>Upcoming</option>
           </select>
         </div>
         <div><label class="lbl">Platform</label>
-          <select id="wPlatform" class="bma-input">
+          <select id="wPlatform" class="ah-input">
             ${['theater','netflix','amazon','hotstar','zee5','sonyliv','youtube','other'].map(p => `<option value="${p}" ${work?.platform===p?'selected':''}>${p.charAt(0).toUpperCase()+p.slice(1)}</option>`).join('')}
           </select>
         </div>
       </div>
-      <div style="margin-bottom:1rem"><label class="lbl">Description</label><textarea id="wDesc" class="bma-input" rows="2">${work?.description||''}</textarea></div>
-      <div style="margin-bottom:1.5rem"><label class="lbl">Poster/Thumbnail URL</label><input id="wPoster" class="bma-input" value="${work?.poster_url||''}" placeholder="https://..."></div>
+      <div style="margin-bottom:1rem"><label class="lbl">Description</label><textarea id="wDesc" class="ah-input" rows="2">${work?.description||''}</textarea></div>
+      <div style="margin-bottom:1.5rem"><label class="lbl">Poster/Thumbnail URL</label><input id="wPoster" class="ah-input" value="${work?.poster_url||''}" placeholder="https://..."></div>
       <div style="display:flex;gap:10px;justify-content:flex-end">
         <button class="btn-outline" onclick="closeWorkModal()">Cancel</button>
         <button class="btn-primary" onclick="saveWork(${work?.id||null})">${work ? 'Update' : 'Add Work'}</button>
@@ -1283,7 +1283,7 @@ async function renderArtistCalendar() {
 
   document.getElementById('pageContent').innerHTML = `
     <div style="max-width:600px;margin:0 auto">
-      <div class="bma-card" style="padding:1.5rem;margin-bottom:1.5rem">
+      <div class="ah-card" style="padding:1.5rem;margin-bottom:1.5rem">
         <p style="color:#94a3b8;font-size:14px;margin-bottom:1rem"><i class="fas fa-info-circle mr-2" style="color:#3b82f6"></i>Click on any date to toggle between <strong style="color:#10b981">Available</strong> and <strong style="color:#6b7280">Blocked</strong>. Booked dates are set automatically.</p>
         <div id="calContainer">${renderCal(viewYear, viewMonth)}</div>
       </div>
@@ -1299,27 +1299,27 @@ async function renderArtistRates() {
   const eventTypes = ['corporate','wedding','concert','natak','film_shoot','tv_shoot','daily_soap','other'];
   document.getElementById('pageContent').innerHTML = `
     <div style="max-width:700px;margin:0 auto">
-      <div class="bma-card" style="padding:1.5rem;margin-bottom:1.5rem">
+      <div class="ah-card" style="padding:1.5rem;margin-bottom:1.5rem">
         <h3 style="font-weight:700;color:#f59e0b;margin-bottom:1.5rem"><i class="fas fa-plus mr-2"></i>Add / Update Rate</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:1rem">
           <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Event Type</label>
-            <select id="rEventType" class="bma-input">
+            <select id="rEventType" class="ah-input">
               ${eventTypes.map(t => `<option value="${t}">${t.replace('_',' ').toUpperCase()}</option>`).join('')}
             </select>
           </div>
           <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Min Rate (₹)</label>
-            <input id="rMin" class="bma-input" type="number" placeholder="50000" min="0">
+            <input id="rMin" class="ah-input" type="number" placeholder="50000" min="0">
           </div>
           <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Max Rate (₹)</label>
-            <input id="rMax" class="bma-input" type="number" placeholder="100000" min="0">
+            <input id="rMax" class="ah-input" type="number" placeholder="100000" min="0">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem">
           <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Base Duration (hours)</label>
-            <input id="rDuration" class="bma-input" type="number" placeholder="2" min="1" max="24">
+            <input id="rDuration" class="ah-input" type="number" placeholder="2" min="1" max="24">
           </div>
           <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Notes</label>
-            <input id="rNotes" class="bma-input" placeholder="Travel extra, etc...">
+            <input id="rNotes" class="ah-input" placeholder="Travel extra, etc...">
           </div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:#94a3b8;margin-bottom:1rem;cursor:pointer">
@@ -1327,7 +1327,7 @@ async function renderArtistRates() {
         </label>
         <button class="btn-gold" onclick="saveRate()"><i class="fas fa-save mr-2"></i>Save Rate</button>
       </div>
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-weight:700;margin-bottom:1rem">Current Rates</h3>
         ${rates.length === 0 ? '<div style="color:#64748b;text-align:center;padding:1rem">No rates set yet</div>' :
           `<div style="display:grid;gap:10px">${rates.map(r => `
@@ -1377,9 +1377,9 @@ async function renderArtistBookings() {
   const bookings = res.bookings || [];
   document.getElementById('pageContent').innerHTML = `
     <div style="display:grid;gap:1rem">
-      ${bookings.length === 0 ? '<div class="bma-card" style="padding:3rem;text-align:center;color:#64748b"><i class="fas fa-inbox" style="font-size:3rem;display:block;margin-bottom:1rem"></i>No booking requests yet</div>' :
+      ${bookings.length === 0 ? '<div class="ah-card" style="padding:3rem;text-align:center;color:#64748b"><i class="fas fa-inbox" style="font-size:3rem;display:block;margin-bottom:1rem"></i>No booking requests yet</div>' :
         bookings.map(b => `
-          <div class="bma-card" style="padding:1.5rem">
+          <div class="ah-card" style="padding:1.5rem">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
               <div>
                 <div style="font-size:1.1rem;font-weight:700">${b.event_title}</div>
@@ -1433,9 +1433,9 @@ async function renderArtistPayments() {
       ${statCard('Total Bookings', payments.length, 'fa-handshake', '#a78bfa')}
     </div>
     <div style="display:grid;gap:10px">
-      ${payments.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No payments yet</div>' :
+      ${payments.length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No payments yet</div>' :
         payments.map(p => `
-          <div class="bma-card" style="padding:1.2rem">
+          <div class="ah-card" style="padding:1.2rem">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
               <div>
                 <div style="font-weight:700">${p.event_title}</div>
@@ -1474,7 +1474,7 @@ async function renderOrganizerDashboard() {
       <button class="btn-primary" onclick="renderCreateEvent()"><i class="fas fa-plus mr-2"></i>New Event</button>
     </div>
     <div style="display:grid;gap:10px">
-      ${events.slice(0,5).length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No events yet. Create your first event!</div>' :
+      ${events.slice(0,5).length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No events yet. Create your first event!</div>' :
         events.slice(0,5).map(e => eventCard(e)).join('')}
     </div>
   `;
@@ -1482,7 +1482,7 @@ async function renderOrganizerDashboard() {
 
 function eventCard(e) {
   const statusColors = { open:'#f59e0b', artists_requested:'#3b82f6', confirmed:'#10b981', completed:'#a78bfa', cancelled:'#ef4444' };
-  return `<div class="bma-card" style="padding:1.2rem;cursor:pointer" onclick="viewEventDetail(${e.id})">
+  return `<div class="ah-card" style="padding:1.2rem;cursor:pointer" onclick="viewEventDetail(${e.id})">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
       <div>
         <div style="font-size:1rem;font-weight:700">${e.title}</div>
@@ -1502,49 +1502,49 @@ function eventCard(e) {
 async function renderCreateEvent() {
   setPage('Create New Event');
   document.getElementById('pageContent').innerHTML = `
-    <div class="bma-card" style="padding:2rem;max-width:700px;margin:0 auto">
+    <div class="ah-card" style="padding:2rem;max-width:700px;margin:0 auto">
       <h3 style="font-weight:700;color:#a78bfa;margin-bottom:1.5rem"><i class="fas fa-calendar-plus mr-2"></i>Create Event</h3>
       <div style="margin-bottom:1rem">
         <label class="lbl">Event Title *</label>
-        <input id="evTitle" class="bma-input" placeholder="E.g. Annual Company Gathering 2025">
+        <input id="evTitle" class="ah-input" placeholder="E.g. Annual Company Gathering 2025">
       </div>
       <div class="form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem">
         <div><label class="lbl">Event Type *</label>
-          <select id="evType" class="bma-input" onchange="updateEventSearch()">
+          <select id="evType" class="ah-input" onchange="updateEventSearch()">
             ${['corporate','wedding','concert','natak','film_shoot','tv_shoot','daily_soap','other'].map(t => `<option value="${t}">${t.replace('_',' ').toUpperCase()}</option>`).join('')}
           </select>
         </div>
         <div><label class="lbl">Event Date *</label>
-          <input id="evDate" class="bma-input" type="date" min="${new Date().toISOString().split('T')[0]}" onchange="updateEventSearch()">
+          <input id="evDate" class="ah-input" type="date" min="${new Date().toISOString().split('T')[0]}" onchange="updateEventSearch()">
         </div>
         <div><label class="lbl">Min Budget (₹) *</label>
-          <input id="evBudgetMin" class="bma-input" type="number" placeholder="50000">
+          <input id="evBudgetMin" class="ah-input" type="number" placeholder="50000">
         </div>
         <div><label class="lbl">Max Budget (₹) *</label>
-          <input id="evBudgetMax" class="bma-input" type="number" placeholder="150000" oninput="updateEventSearch()">
+          <input id="evBudgetMax" class="ah-input" type="number" placeholder="150000" oninput="updateEventSearch()">
         </div>
         <div><label class="lbl">City</label>
-          <input id="evCity" class="bma-input" placeholder="Mumbai">
+          <input id="evCity" class="ah-input" placeholder="Mumbai">
         </div>
         <div><label class="lbl">Duration (hours)</label>
-          <input id="evDuration" class="bma-input" type="number" value="2" min="1">
+          <input id="evDuration" class="ah-input" type="number" value="2" min="1">
         </div>
       </div>
       <div style="margin-bottom:1rem">
         <label class="lbl">Venue</label>
-        <input id="evVenue" class="bma-input" placeholder="Hotel Grand Hyatt, BKC">
+        <input id="evVenue" class="ah-input" placeholder="Hotel Grand Hyatt, BKC">
       </div>
       <div style="margin-bottom:1rem">
         <label class="lbl">Event Description</label>
-        <textarea id="evDesc" class="bma-input" rows="2" placeholder="Describe your event..."></textarea>
+        <textarea id="evDesc" class="ah-input" rows="2" placeholder="Describe your event..."></textarea>
       </div>
       <div style="margin-bottom:1rem">
         <label class="lbl">Audience Size (approx)</label>
-        <input id="evAudience" class="bma-input" type="number" placeholder="500">
+        <input id="evAudience" class="ah-input" type="number" placeholder="500">
       </div>
       <div style="margin-bottom:1.5rem">
         <label class="lbl">Special Requirements</label>
-        <textarea id="evReq" class="bma-input" rows="2" placeholder="Any specific requirements for the artist..."></textarea>
+        <textarea id="evReq" class="ah-input" rows="2" placeholder="Any specific requirements for the artist..."></textarea>
       </div>
       <button class="btn-gold" style="padding:12px 32px;font-size:1rem;width:100%" id="createEventBtn" onclick="createEvent()">
         <i class="fas fa-search mr-2"></i>Create Event & Find Artists
@@ -1604,14 +1604,14 @@ function renderSuggestedArtists(artists, budgetMax) {
   const container = document.getElementById('suggestedArtists');
   if (!container) return;
   if (artists.length === 0) {
-    container.innerHTML = '<div class="bma-card" style="padding:1.5rem;text-align:center;color:#64748b">No matching artists found. Try adjusting your budget or date.</div>';
+    container.innerHTML = '<div class="ah-card" style="padding:1.5rem;text-align:center;color:#64748b">No matching artists found. Try adjusting your budget or date.</div>';
     return;
   }
   container.innerHTML = `
     <h3 style="font-weight:700;color:#f59e0b;margin-bottom:1rem"><i class="fas fa-star mr-2"></i>Matching Artists (${artists.length} found)</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem">
       ${artists.map(a => `
-        <div class="bma-card" style="padding:1.2rem">
+        <div class="ah-card" style="padding:1.2rem">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
             <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;flex-shrink:0">${a.name?a.name[0]:''}</div>
             <div>
@@ -1670,7 +1670,7 @@ async function renderMyEvents() {
       <button class="btn-primary" onclick="renderCreateEvent()"><i class="fas fa-plus mr-2"></i>New Event</button>
     </div>
     <div style="display:grid;gap:1rem">
-      ${(res.events||[]).length === 0 ? '<div class="bma-card" style="padding:3rem;text-align:center;color:#64748b">No events yet. Create your first event!</div>' :
+      ${(res.events||[]).length === 0 ? '<div class="ah-card" style="padding:3rem;text-align:center;color:#64748b">No events yet. Create your first event!</div>' :
         (res.events||[]).map(e => eventCard(e)).join('')}
     </div>
   `;
@@ -1684,7 +1684,7 @@ async function viewEventDetail(id) {
   const bookings = e.bookings || [];
   document.getElementById('pageContent').innerHTML = `
     <button onclick="renderMyEvents()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;padding:6px 14px;border-radius:6px;cursor:pointer;margin-bottom:1rem;font-size:13px">← Back</button>
-    <div class="bma-card" style="padding:1.5rem;margin-bottom:1.5rem">
+    <div class="ah-card" style="padding:1.5rem;margin-bottom:1.5rem">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
         <div>
           <h2 style="font-size:1.4rem;font-weight:800;margin:0">${e.title}</h2>
@@ -1699,9 +1699,9 @@ async function viewEventDetail(id) {
       </div>
     </div>
     <h3 style="font-weight:700;margin-bottom:1rem;color:#f59e0b"><i class="fas fa-handshake mr-2"></i>Booking Requests (${bookings.length})</h3>
-    ${bookings.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No booking requests yet. Find artists and send requests.</div>' :
+    ${bookings.length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No booking requests yet. Find artists and send requests.</div>' :
       `<div style="display:grid;gap:1rem">${bookings.map(b => `
-        <div class="bma-card" style="padding:1.2rem">
+        <div class="ah-card" style="padding:1.2rem">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
             <div style="display:flex;align-items:center;gap:10px">
               <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-weight:700">${b.artist_name?b.artist_name[0]:''}</div>
@@ -1769,7 +1769,7 @@ function showPaymentModal(bookingId, pi) {
       </div>
       <div id="upiField" style="margin-bottom:1.5rem">
         <label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">UPI ID</label>
-        <input id="upiInput" class="bma-input" placeholder="yourname@upi">
+        <input id="upiInput" class="ah-input" placeholder="yourname@upi">
       </div>
       <button class="btn-gold" style="width:100%;padding:12px;font-size:1rem" onclick="processPayment(${bookingId})">
         <i class="fas fa-lock mr-2"></i>Pay ₹${fmtNum(pi.total)} Securely
@@ -1809,28 +1809,28 @@ async function processPayment(bookingId) {
 async function renderFindArtists() {
   setPage('Find Artists');
   document.getElementById('pageContent').innerHTML = `
-    <div class="bma-card" style="padding:1.5rem;margin-bottom:1.5rem">
+    <div class="ah-card" style="padding:1.5rem;margin-bottom:1.5rem">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
         <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Category</label>
-          <select id="fCategory" class="bma-input" onchange="searchArtists()">
+          <select id="fCategory" class="ah-input" onchange="searchArtists()">
             <option value="">All Categories</option>
             ${['actor','singer','dancer','comedian','anchor','band','other'].map(c => `<option value="${c}">${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('')}
           </select>
         </div>
         <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Event Type</label>
-          <select id="fEventType" class="bma-input">
+          <select id="fEventType" class="ah-input">
             <option value="">Any Event</option>
             ${['corporate','wedding','concert','natak','film_shoot','tv_shoot','daily_soap'].map(t => `<option value="${t}">${t.replace('_',' ')}</option>`).join('')}
           </select>
         </div>
         <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Available Date</label>
-          <input id="fDate" class="bma-input" type="date">
+          <input id="fDate" class="ah-input" type="date">
         </div>
         <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Max Budget (₹)</label>
-          <input id="fBudget" class="bma-input" type="number" placeholder="100000">
+          <input id="fBudget" class="ah-input" type="number" placeholder="100000">
         </div>
         <div><label style="font-size:12px;color:#64748b;display:block;margin-bottom:6px">Search by Name</label>
-          <input id="fSearch" class="bma-input" placeholder="Artist name...">
+          <input id="fSearch" class="ah-input" placeholder="Artist name...">
         </div>
         <div style="display:flex;align-items:flex-end">
           <button class="btn-primary" style="width:100%;padding:10px" onclick="searchArtists()"><i class="fas fa-search mr-2"></i>Search</button>
@@ -1860,7 +1860,7 @@ async function searchArtists() {
   const artists = res.artists || [];
 
   document.getElementById('artistResults').innerHTML = artists.length === 0
-    ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No artists found matching your criteria</div>'
+    ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No artists found matching your criteria</div>'
     : `<div style="margin-bottom:1rem;color:#94a3b8;font-size:14px">${artists.length} artist(s) found</div>
        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
          ${artists.map(a => artistSearchCard(a)).join('')}
@@ -1878,7 +1878,7 @@ function artistSearchCard(a) {
     }).join('');
     ratesHtml = ratesList;
   }
-  return `<div class="bma-card" style="padding:1.2rem">
+  return `<div class="ah-card" style="padding:1.2rem">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
       <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;flex-shrink:0">${a.name?a.name[0]:''}</div>
       <div style="flex:1">
@@ -1906,7 +1906,7 @@ async function viewArtistPublic(id) {
   const availDates = avail.filter(v => v.status === 'available').map(v => v.date);
   document.getElementById('pageContent').innerHTML = `
     <button onclick="renderFindArtists()" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;padding:6px 14px;border-radius:6px;cursor:pointer;margin-bottom:1rem;font-size:13px">← Back</button>
-    <div class="bma-card gradient-border" style="padding:2rem;margin-bottom:1.5rem">
+    <div class="ah-card gradient-border" style="padding:2rem;margin-bottom:1.5rem">
       <div style="display:flex;align-items:flex-start;gap:1.5rem;flex-wrap:wrap">
         <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;flex-shrink:0">${a.name?a.name[0]:''}</div>
         <div style="flex:1">
@@ -1927,7 +1927,7 @@ async function viewArtistPublic(id) {
       ${a.bio ? `<p style="color:#94a3b8;margin-top:1rem;font-size:14px;line-height:1.7">${a.bio}</p>` : ''}
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex-wrap:wrap">
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-weight:700;color:#f59e0b;margin-bottom:1rem"><i class="fas fa-tags mr-2"></i>Rate Packages</h3>
         ${rates.length === 0 ? '<div style="color:#64748b;font-size:13px">Rates not specified</div>' :
           rates.map(r => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px">
@@ -1935,13 +1935,13 @@ async function viewArtistPublic(id) {
             <span style="color:#10b981;font-weight:700">₹${fmtNum(r.min_rate)} – ₹${fmtNum(r.max_rate)}</span>
           </div>`).join('')}
       </div>
-      <div class="bma-card" style="padding:1.5rem">
+      <div class="ah-card" style="padding:1.5rem">
         <h3 style="font-weight:700;color:#a78bfa;margin-bottom:1rem"><i class="fas fa-calendar-check mr-2"></i>Available Dates (Next 30 days)</h3>
         ${availDates.length === 0 ? '<div style="color:#64748b;font-size:13px">No availability set</div>' :
           `<div style="display:flex;flex-wrap:wrap;gap:6px">${availDates.slice(0,12).map(d => `<span style="background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600">${d}</span>`).join('')}</div>`}
       </div>
     </div>
-    <div class="bma-card" style="padding:1.5rem;margin-top:1.5rem">
+    <div class="ah-card" style="padding:1.5rem;margin-top:1.5rem">
       <h3 style="font-weight:700;color:#e2e8f0;margin-bottom:1rem"><i class="fas fa-film mr-2"></i>Works & Credits (${works.length})</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
         ${works.length === 0 ? '<div style="color:#64748b;font-size:13px">No works listed</div>' :
@@ -1980,9 +1980,9 @@ async function renderOrgPayments() {
   document.getElementById('pageContent').innerHTML = `
     <div style="margin-bottom:1.5rem">${statCard('Total Spent', '₹'+fmtNum(total), 'fa-rupee-sign', '#f43f5e')}</div>
     <div style="display:grid;gap:10px">
-      ${payments.length === 0 ? '<div class="bma-card" style="padding:2rem;text-align:center;color:#64748b">No payments yet</div>' :
+      ${payments.length === 0 ? '<div class="ah-card" style="padding:2rem;text-align:center;color:#64748b">No payments yet</div>' :
         payments.map(p => `
-          <div class="bma-card" style="padding:1.2rem">
+          <div class="ah-card" style="padding:1.2rem">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
               <div>
                 <div style="font-weight:700">${p.event_title}</div>
@@ -2016,7 +2016,7 @@ function filterAdminArtistsByStatus(status) {
   api('GET', `/api/admin/artists?status=${status}`).then(res => {
     const list = document.getElementById('adminArtistList');
     if (list) list.innerHTML = (res.artists||[]).map(a => `
-      <div class="bma-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div class="ah-card" style="padding:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div style="display:flex;align-items:center;gap:12px">
           <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f59e0b);display:flex;align-items:center;justify-content:center;font-weight:700">${a.name?a.name[0]:''}</div>
           <div>
@@ -2046,15 +2046,15 @@ window.addEventListener('load', () => {
     document.documentElement.style.overflow = 'auto';
     document.documentElement.style.overflowX = 'hidden';
 
-    const token = localStorage.getItem('bma_token');
-    const user = localStorage.getItem('bma_user');
+    const token = localStorage.getItem('ah_token');
+    const user = localStorage.getItem('ah_user');
     if (token && user) {
       try {
         currentUser = JSON.parse(user);
         initApp();
       } catch(e) {
-        localStorage.removeItem('bma_token');
-        localStorage.removeItem('bma_user');
+        localStorage.removeItem('ah_token');
+        localStorage.removeItem('ah_user');
         showApp('landingPage');
       }
     } else {

@@ -1,10 +1,10 @@
-// Auth utilities for Book My Artist
+// Auth utilities for ArtistHub
 import { Bindings, JWTPayload } from '../types'
 
 // Simple hash function (in production use proper bcrypt)
 export async function hashPassword(password: string): Promise<string> {
   const encoder = new TextEncoder()
-  const data = encoder.encode(password + 'bma_salt_2024')
+  const data = encoder.encode(password + 'ah_salt_2024')
   const hash = await crypto.subtle.digest('SHA-256', data)
   return btoa(String.fromCharCode(...new Uint8Array(hash)))
 }

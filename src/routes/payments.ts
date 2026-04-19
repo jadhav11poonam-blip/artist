@@ -1,4 +1,4 @@
-// Payments Routes - Book My Artist
+// Payments Routes - ArtistHub
 import { Hono } from 'hono'
 import { Bindings } from '../types'
 import { verifyJWT, getAuthToken } from '../utils/auth'
@@ -8,7 +8,7 @@ const payments = new Hono<{ Bindings: Bindings }>()
 async function getCurrentUser(c: any) {
   const token = getAuthToken(c.req.header('Authorization'))
   if (!token) return null
-  return verifyJWT(token, c.env.JWT_SECRET || 'bma_secret_2024')
+  return verifyJWT(token, c.env.JWT_SECRET || 'ah_secret_2024')
 }
 
 // POST /api/payments/process - Process payment (simulate)
@@ -29,7 +29,7 @@ payments.post('/process', async (c) => {
     if (!payment) return c.json({ error: 'Payment not found or already processed' }, 404)
 
     // Simulate payment processing (in prod: integrate Razorpay/PayU/Stripe)
-    const transactionId = 'BMA' + Date.now() + Math.random().toString(36).substring(2, 8).toUpperCase()
+    const transactionId = 'AH' + Date.now() + Math.random().toString(36).substring(2, 8).toUpperCase()
 
     await c.env.DB.prepare(`
       UPDATE payments SET

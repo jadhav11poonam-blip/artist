@@ -1,4 +1,4 @@
-// Book My Artist - Main Application Entry
+// ArtistHub - Main Application Entry
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { serveStatic } from 'hono/cloudflare-workers'
@@ -37,7 +37,7 @@ app.route('/api/payments', paymentRoutes)
 app.route('/api', paymentRoutes) // for notifications endpoint
 
 // Health check
-app.get('/api/health', (c) => c.json({ status: 'ok', app: 'Book My Artist', version: '1.0.0' }))
+app.get('/api/health', (c) => c.json({ status: 'ok', app: 'ArtistHub', version: '1.0.0' }))
 
 // Serve frontend SPA
 app.get('*', (c) => {
@@ -50,7 +50,7 @@ function getHTML(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Book My Artist - India's Premier Artist Booking Platform</title>
+  <title>ArtistHub - India's Premier Artist Booking Platform</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
@@ -108,11 +108,11 @@ function getHTML(): string {
     .main-content { margin-left: 260px; min-height: 100vh; overflow: visible; }
     @media(max-width: 768px) { .sidebar { transform: translateX(-100%); transition: transform 0.3s; } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } }
     /* Cards */
-    .bma-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
-    .bma-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(249,115,22,0.18); border-color: rgba(251,191,36,0.35); }
+    .ah-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+    .ah-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(249,115,22,0.18); border-color: rgba(251,191,36,0.35); }
     /* Inputs */
-    .bma-input { background: rgba(255,255,255,0.04); border: 1px solid rgba(251,191,36,0.2); color: var(--text); border-radius: 10px; padding: 10px 14px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
-    .bma-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249,115,22,0.12); }
+    .ah-input { background: rgba(255,255,255,0.04); border: 1px solid rgba(251,191,36,0.2); color: var(--text); border-radius: 10px; padding: 10px 14px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .ah-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249,115,22,0.12); }
     /* Buttons */
     .btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-weight: 700; font-family: inherit; transition: all 0.2s; box-shadow: 0 4px 15px rgba(249,115,22,0.35); }
     .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(249,115,22,0.5); }
@@ -155,7 +155,7 @@ function getHTML(): string {
     .hero-gradient { background: linear-gradient(135deg, #1a0f00 0%, #2d1500 40%, #1a0f00 100%); }
     .feature-card { background: rgba(249,115,22,0.06); border: 1px solid rgba(251,191,36,0.18); border-radius: 18px; padding: 2rem; text-align: center; transition: all 0.3s; }
     .feature-card:hover { background: rgba(249,115,22,0.12); transform: translateY(-5px); border-color: rgba(251,191,36,0.4); box-shadow: 0 12px 30px rgba(249,115,22,0.15); }
-    select.bma-input option { background: #2a1a00; color: #fef3c7; }
+    select.ah-input option { background: #2a1a00; color: #fef3c7; }
     /* Glow effects */
     .glow-orange { box-shadow: 0 0 20px rgba(249,115,22,0.3); }
     .text-gradient { background: linear-gradient(135deg, #f97316, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
@@ -201,7 +201,7 @@ function getHTML(): string {
       #topbarUser { display:none; }
 
       /* Cards no hover transform on mobile (touch) */
-      .bma-card:hover { transform:none; }
+      .ah-card:hover { transform:none; }
 
       /* Stats grid 2 cols on mobile */
       .stats-grid { grid-template-columns:repeat(2,1fr) !important; gap:0.6rem !important; }
@@ -274,12 +274,12 @@ function getHTML(): string {
       [style*="minmax(280px"] { grid-template-columns: repeat(auto-fill,minmax(140px,1fr)) !important; }
       [style*="minmax(180px"] { grid-template-columns: repeat(2,1fr) !important; }
       /* Bma card padding reduce */
-      .bma-card { overflow: visible !important; }
+      .ah-card { overflow: visible !important; }
       /* Prevent horizontal overflow */
       #pageContent > * { max-width: 100%; overflow-x: hidden; }
       /* Full width buttons on mobile inside cards */
-      .bma-card button.btn-primary,
-      .bma-card button.btn-gold { min-width: 0; }
+      .ah-card button.btn-primary,
+      .ah-card button.btn-gold { min-width: 0; }
       /* Flex items wrap on mobile */
       [style*="display:flex"][style*="gap"] { flex-wrap: wrap; }
     }
@@ -291,7 +291,7 @@ function getHTML(): string {
 <div id="loading">
   <div style="text-align:center">
     <div style="font-size:3rem; margin-bottom:1rem">🎬</div>
-    <h2 style="background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.8rem;font-weight:800;margin:0">Book My Artist</h2>
+    <h2 style="background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.8rem;font-weight:800;margin:0">ArtistHub</h2>
     <p style="color:#92400e; margin-top:8px">India's Premier Artist Booking Platform</p>
     <div style="width:200px; height:3px; background:rgba(251,191,36,0.15); border-radius:2px; margin:1.5rem auto; overflow:hidden">
       <div style="height:100%; width:60%; background:linear-gradient(90deg,#f97316,#fbbf24); border-radius:2px; animation:load 1s infinite alternate"></div>
@@ -310,8 +310,8 @@ function getHTML(): string {
       <div style="display:flex; align-items:center; gap:10px">
         <span style="font-size:1.8rem">🎬</span>
         <div>
-          <span style="font-size:1.3rem; font-weight:800; background:linear-gradient(135deg,#f97316,#fbbf24); -webkit-background-clip:text; -webkit-text-fill-color:transparent">Book My Artist</span>
-          <div style="font-size:10px; color:#92400e; margin-top:-2px; letter-spacing:1px">INDIA'S PREMIER BOOKING PLATFORM</div>
+          <span style="font-size:1.3rem; font-weight:800; background:linear-gradient(135deg,#f97316,#fbbf24); -webkit-background-clip:text; -webkit-text-fill-color:transparent">ArtistHub</span>
+          <div style="font-size:10px; color:#92400e; margin-top:-2px; letter-spacing:1px">INDIA'S PREMIER ARTIST PLATFORM</div>
         </div>
       </div>
       <div style="display:flex; gap:12px; align-items:center">
@@ -405,8 +405,8 @@ function getHTML(): string {
 
   <!-- Footer -->
   <footer style="background:linear-gradient(135deg,#0f0800,#1a0f00); border-top:1px solid rgba(251,191,36,0.15); padding:2.5rem 1.5rem; text-align:center">
-    <div style="font-size:1.3rem; font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; margin-bottom:0.5rem">🎬 Book My Artist</div>
-    <p style="color:#78350f; font-size:13px">© 2025 Book My Artist. All rights reserved. | India's Premier Artist Booking Platform</p>
+    <div style="font-size:1.3rem; font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; margin-bottom:0.5rem">🎭 ArtistHub</div>
+    <p style="color:#78350f; font-size:13px">© 2025 ArtistHub. All rights reserved. | India's Premier Artist Booking Platform</p>
   </footer>
 </div>
 
@@ -420,7 +420,7 @@ function getHTML(): string {
     <div style="padding:1.2rem 1.5rem; border-bottom:1px solid rgba(251,191,36,0.15); background:linear-gradient(135deg,rgba(249,115,22,0.1),transparent); display:flex; align-items:center; justify-content:space-between">
       <div style="display:flex; align-items:center; gap:10px">
         <span style="font-size:1.4rem">🎬</span>
-        <span style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; font-size:1rem">Book My Artist</span>
+        <span style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; font-size:1rem">ArtistHub</span>
       </div>
       <button onclick="closeSidebar()" style="background:none;border:none;color:#64748b;font-size:1.2rem;cursor:pointer;padding:4px;display:none" id="sidebarCloseBtn">✕</button>
     </div>
@@ -475,15 +475,15 @@ function getHTML(): string {
     <div style="text-align:center; margin-bottom:1.5rem">
       <span style="font-size:2.5rem">🎬</span>
       <h2 style="font-weight:900; background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; margin:0.5rem 0 0; font-size:1.6rem">Welcome Back</h2>
-      <p style="color:#92400e; font-size:14px">Sign in to Book My Artist</p>
+      <p style="color:#92400e; font-size:14px">Sign in to ArtistHub</p>
     </div>
     <div style="margin-bottom:1rem">
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Email Address</label>
-      <input type="email" id="loginEmail" class="bma-input" placeholder="your@email.com">
+      <input type="email" id="loginEmail" class="ah-input" placeholder="your@email.com">
     </div>
     <div style="margin-bottom:1.5rem">
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Password</label>
-      <input type="password" id="loginPassword" class="bma-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      <input type="password" id="loginPassword" class="ah-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doLogin()">
       <i class="fas fa-sign-in-alt mr-2"></i>Login
@@ -493,7 +493,7 @@ function getHTML(): string {
     </div>
     <div style="margin-top:1rem; padding:12px; background:rgba(249,115,22,0.1); border:1px solid rgba(251,191,36,0.25); border-radius:10px; font-size:12px; color:#a16207">
       <strong style="color:#fbbf24">Demo Credentials:</strong><br>
-      Admin: admin@bookmyartist.in / Admin@123<br>
+      Admin: admin@artisthub.in / Admin@123<br>
       <span style="color:#78350f">Or register as Artist/Organizer</span>
     </div>
     <button onclick="closeModal('loginModal')" style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#64748b; font-size:1.2rem; cursor:pointer">✕</button>
@@ -516,24 +516,24 @@ function getHTML(): string {
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px">
       <div>
         <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Full Name</label>
-        <input type="text" id="regName" class="bma-input" placeholder="Your full name">
+        <input type="text" id="regName" class="ah-input" placeholder="Your full name">
       </div>
       <div>
         <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Phone</label>
-        <input type="text" id="regPhone" class="bma-input" placeholder="9876543210">
+        <input type="text" id="regPhone" class="ah-input" placeholder="9876543210">
       </div>
     </div>
     <div style="margin-bottom:10px">
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Email</label>
-      <input type="email" id="regEmail" class="bma-input" placeholder="your@email.com">
+      <input type="email" id="regEmail" class="ah-input" placeholder="your@email.com">
     </div>
     <div style="margin-bottom:1rem">
       <label style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px">Password (min 6 chars)</label>
-      <input type="password" id="regPassword" class="bma-input" placeholder="••••••••">
+      <input type="password" id="regPassword" class="ah-input" placeholder="••••••••">
     </div>
     <div style="margin-bottom:1.5rem">
       <label style="font-size:13px; color:#92400e; display:block; margin-bottom:6px"><i class="fas fa-share-alt mr-1" style="color:#f97316"></i>Referral Code <span style="color:#64748b;font-size:11px">(optional)</span></label>
-      <input type="text" id="refCodeInput" class="bma-input" placeholder="BMAXXXXXX (जर कोणी refer केले असेल)" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+      <input type="text" id="refCodeInput" class="ah-input" placeholder="AHXXXXXX (जर कोणी refer केले असेल)" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
     </div>
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doRegister()">
       <i class="fas fa-user-plus mr-2"></i>Create Account

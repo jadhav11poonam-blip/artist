@@ -1,5 +1,5 @@
 -- ============================================
--- Book My Artist - Complete Database Schema
+-- ArtistHub - Complete Database Schema
 -- ============================================
 
 -- Users table (all user types)

@@ -1,4 +1,4 @@
-// Admin Routes - Book My Artist
+// Admin Routes - ArtistHub
 import { Hono } from 'hono'
 import { Bindings } from '../types'
 import { verifyJWT, getAuthToken } from '../utils/auth'
@@ -8,7 +8,7 @@ const admin = new Hono<{ Bindings: Bindings }>()
 async function requireAdmin(c: any) {
   const token = getAuthToken(c.req.header('Authorization'))
   if (!token) return null
-  const user = await verifyJWT(token, c.env.JWT_SECRET || 'bma_secret_2024')
+  const user = await verifyJWT(token, c.env.JWT_SECRET || 'ah_secret_2024')
   if (!user || user.role !== 'super_admin') return null
   return user
 }
@@ -117,7 +117,7 @@ admin.put('/artists/:id/approve', async (c) => {
     `).bind(
       parseInt(artistId),
       '🎉 Profile Approved!',
-      'Congratulations! Your artist profile has been approved. You are now listed on Book My Artist!',
+      'Congratulations! Your artist profile has been approved. You are now listed on ArtistHub!',
       'success',
       '/artist/dashboard'
     ).run()

@@ -1,4 +1,4 @@
-// Artist Routes - Book My Artist
+// Artist Routes - ArtistHub
 import { Hono } from 'hono'
 import { Bindings } from '../types'
 import { verifyJWT, getAuthToken } from '../utils/auth'
@@ -9,7 +9,7 @@ const artists = new Hono<{ Bindings: Bindings }>()
 async function getCurrentUser(c: any) {
   const token = getAuthToken(c.req.header('Authorization'))
   if (!token) return null
-  return verifyJWT(token, c.env.JWT_SECRET || 'bma_secret_2024')
+  return verifyJWT(token, c.env.JWT_SECRET || 'ah_secret_2024')
 }
 
 // GET /api/artists - List all approved artists (public)
@@ -375,7 +375,7 @@ artists.get('/referral/info', async (c) => {
 
     // Generate referral code if missing
     if (!me.referral_code) {
-      const code = 'BMA' + Math.random().toString(36).substring(2, 8).toUpperCase()
+      const code = 'AH' + Math.random().toString(36).substring(2, 8).toUpperCase()
       await c.env.DB.prepare('UPDATE users SET referral_code = ? WHERE id = ?').bind(code, user.userId).run()
       me.referral_code = code
     }

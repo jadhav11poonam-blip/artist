@@ -1,7 +1,7 @@
--- Seed data for Book My Artist
+-- Seed data for ArtistHub
 -- Super Admin
 INSERT OR IGNORE INTO users (email, password_hash, role, name, phone) VALUES 
-  ('admin@bookmyartist.in', '$2a$10$superadminhash', 'super_admin', 'Super Admin', '9999999999');
+  ('admin@artisthub.in', '$2a$10$superadminhash', 'super_admin', 'Super Admin', '9999999999');
 
 -- Sample Artists
 INSERT OR IGNORE INTO users (email, password_hash, role, name, phone) VALUES 

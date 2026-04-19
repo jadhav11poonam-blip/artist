@@ -1,4 +1,4 @@
-// Auth Routes - Book My Artist
+// Auth Routes - ArtistHub
 import { Hono } from 'hono'
 import { Bindings } from '../types'
 import { hashPassword, verifyPassword, createJWT } from '../utils/auth'
@@ -35,7 +35,7 @@ auth.post('/register', async (c) => {
     }
 
     // Generate unique referral code for new user
-    const newReferralCode = 'BMA' + Math.random().toString(36).substring(2, 8).toUpperCase()
+    const newReferralCode = 'AH' + Math.random().toString(36).substring(2, 8).toUpperCase()
 
     const hash = await hashPassword(password)
     
@@ -76,7 +76,7 @@ auth.post('/register', async (c) => {
 
     const token = await createJWT(
       { userId: Number(userId), email, role, name },
-      c.env.JWT_SECRET || 'bma_secret_2024'
+      c.env.JWT_SECRET || 'ah_secret_2024'
     )
 
     return c.json({
@@ -100,13 +100,13 @@ auth.post('/login', async (c) => {
     }
 
     // Check super admin
-    const adminEmail = c.env.ADMIN_EMAIL || 'admin@bookmyartist.in'
+    const adminEmail = c.env.ADMIN_EMAIL || 'admin@artisthub.in'
     const adminPass = c.env.ADMIN_PASSWORD || 'Admin@123'
     
     if (email === adminEmail && password === adminPass) {
       const token = await createJWT(
         { userId: 1, email, role: 'super_admin', name: 'Super Admin' },
-        c.env.JWT_SECRET || 'bma_secret_2024'
+        c.env.JWT_SECRET || 'ah_secret_2024'
       )
       return c.json({
         success: true,
@@ -144,7 +144,7 @@ auth.post('/login', async (c) => {
 
     const token = await createJWT(
       { userId: user.id, email: user.email, role: user.role, name: user.name },
-      c.env.JWT_SECRET || 'bma_secret_2024'
+      c.env.JWT_SECRET || 'ah_secret_2024'
     )
 
     return c.json({
@@ -167,7 +167,7 @@ auth.get('/me', async (c) => {
     const token = getAuthToken(authHeader)
     if (!token) return c.json({ error: 'Invalid token format' }, 401)
     
-    const payload = await verifyJWT(token, c.env.JWT_SECRET || 'bma_secret_2024')
+    const payload = await verifyJWT(token, c.env.JWT_SECRET || 'ah_secret_2024')
     if (!payload) return c.json({ error: 'Invalid or expired token' }, 401)
 
     let userData: any = { id: payload.userId, email: payload.email, role: payload.role, name: payload.name }

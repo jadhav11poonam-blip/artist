@@ -1,15 +1,15 @@
 module.exports = {
   apps: [
     {
-      name: 'bookmyartist',
+      name: 'artisthub',
       script: 'npx',
-      args: 'wrangler pages dev dist --d1=bookmyartist-production --local --ip 0.0.0.0 --port 3000',
+      args: 'wrangler pages dev dist --d1=artisthub-production --local --ip 0.0.0.0 --port 3000',
       cwd: '/home/user/webapp',
       env: {
         NODE_ENV: 'development',
         PORT: 3000,
-        JWT_SECRET: 'bma_jwt_secret_2024_secure',
-        ADMIN_EMAIL: 'admin@bookmyartist.in',
+        JWT_SECRET: 'ah_jwt_secret_2024_secure',
+        ADMIN_EMAIL: 'admin@artisthub.in',
         ADMIN_PASSWORD: 'Admin@123'
       },
       watch: false,
