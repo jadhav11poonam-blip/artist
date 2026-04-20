@@ -433,4 +433,153 @@ admin.get('/notifications', async (c) => {
   }
 })
 
+// POST /api/admin/users - Create new user
+admin.post('/users', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const { name, email, phone, password, role } = await c.req.json()
+    if (!name || !email || !password || !role) {
+      return c.json({ error: 'Name, email, password and role are required' }, 400)
+    }
+    if (password.length < 6) {
+      return c.json({ error: 'Password must be at least 6 characters' }, 400)
+    }
+    const validRoles = ['artist', 'organizer', 'super_admin']
+    if (!validRoles.includes(role)) {
+      return c.json({ error: 'Invalid role. Must be artist, organizer or super_admin' }, 400)
+    }
+
+    // Check if email already exists
+    const existing = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email.toLowerCase()).first<any>()
+    if (existing) return c.json({ error: 'Email already registered' }, 409)
+
+    const { hashPassword } = await import('../utils/auth')
+    const hashed = await hashPassword(password)
+
+    // Generate referral code
+    const refCode = 'AH' + Math.random().toString(36).substring(2, 8).toUpperCase()
+
+    const result = await c.env.DB.prepare(
+      'INSERT INTO users (email, password_hash, role, name, phone, referral_code, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)'
+    ).bind(email.toLowerCase(), hashed, role, name, phone || null, refCode).run()
+
+    // If artist, create blank artist profile
+    if (role === 'artist') {
+      await c.env.DB.prepare(
+        'INSERT INTO artist_profiles (user_id, stage_name, category, approval_status) VALUES (?, ?, ?, ?)'
+      ).bind(result.meta.last_row_id, name, 'other', 'pending').run()
+    }
+
+    return c.json({ success: true, message: `User ${name} created successfully`, userId: result.meta.last_row_id })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// DELETE /api/admin/users/:id - Delete user
+admin.delete('/users/:id', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const targetId = parseInt(c.req.param('id'))
+
+    // Cannot delete self
+    if (targetId === user.userId) {
+      return c.json({ error: 'Cannot delete your own account' }, 400)
+    }
+
+    const targetUser = await c.env.DB.prepare('SELECT id, name, email, role FROM users WHERE id = ?').bind(targetId).first<any>()
+    if (!targetUser) return c.json({ error: 'User not found' }, 404)
+
+    // Cannot delete other super admins
+    if (targetUser.role === 'super_admin') {
+      return c.json({ error: 'Cannot delete super admin accounts' }, 403)
+    }
+
+    // Delete related data
+    await c.env.DB.prepare('DELETE FROM notifications WHERE user_id = ?').bind(targetId).run()
+    await c.env.DB.prepare('DELETE FROM artist_rates WHERE artist_id IN (SELECT id FROM artist_profiles WHERE user_id = ?)').bind(targetId).run()
+    await c.env.DB.prepare('DELETE FROM artist_availability WHERE artist_id IN (SELECT id FROM artist_profiles WHERE user_id = ?)').bind(targetId).run()
+    await c.env.DB.prepare('DELETE FROM artist_works WHERE artist_id IN (SELECT id FROM artist_profiles WHERE user_id = ?)').bind(targetId).run()
+    await c.env.DB.prepare('DELETE FROM artist_profiles WHERE user_id = ?').bind(targetId).run()
+    await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId).run()
+
+    return c.json({ success: true, message: `User ${targetUser.name} deleted successfully` })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// PUT /api/admin/users/:id/toggle - Enable/Disable user
+admin.put('/users/:id/toggle', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const targetId = parseInt(c.req.param('id'))
+    if (targetId === user.userId) return c.json({ error: 'Cannot disable your own account' }, 400)
+
+    const targetUser = await c.env.DB.prepare('SELECT id, name, email, role, is_active FROM users WHERE id = ?').bind(targetId).first<any>()
+    if (!targetUser) return c.json({ error: 'User not found' }, 404)
+    if (targetUser.role === 'super_admin') return c.json({ error: 'Cannot disable super admin accounts' }, 403)
+
+    const newStatus = targetUser.is_active ? 0 : 1
+    await c.env.DB.prepare('UPDATE users SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').bind(newStatus, targetId).run()
+
+    const action = newStatus ? 'enabled' : 'disabled'
+
+    // Notify user
+    await c.env.DB.prepare('INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)').bind(
+      targetId,
+      newStatus ? '✅ Account Enabled' : '🚫 Account Disabled',
+      newStatus ? 'Your account has been re-enabled by the administrator.' : 'Your account has been temporarily disabled by the administrator. Please contact support.',
+      newStatus ? 'success' : 'warning'
+    ).run()
+
+    return c.json({ success: true, message: `User ${targetUser.name} ${action} successfully`, is_active: newStatus })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
+// GET /api/admin/users/:id - Get user profile/portfolio detail
+admin.get('/users/:id', async (c) => {
+  try {
+    const admin_user = await requireAdmin(c)
+    if (!admin_user) return c.json({ error: 'Admin access required' }, 403)
+
+    const targetId = c.req.param('id')
+    const user = await c.env.DB.prepare(
+      'SELECT id, email, name, role, phone, avatar_url, is_active, created_at, referral_code FROM users WHERE id = ?'
+    ).bind(targetId).first<any>()
+    if (!user) return c.json({ error: 'User not found' }, 404)
+
+    let profile = null, rates: any[] = [], works: any[] = [], events: any[] = [], bookings: any[] = []
+
+    if (user.role === 'artist') {
+      profile = await c.env.DB.prepare('SELECT * FROM artist_profiles WHERE user_id = ?').bind(targetId).first<any>()
+      if (profile) {
+        const ratesRes = await c.env.DB.prepare('SELECT * FROM artist_rates WHERE artist_id = ?').bind(profile.id).all()
+        rates = ratesRes.results
+        const worksRes = await c.env.DB.prepare('SELECT * FROM artist_works WHERE artist_id = ? ORDER BY year DESC').bind(profile.id).all()
+        works = worksRes.results
+        const bRes = await c.env.DB.prepare('SELECT b.*, e.title as event_title, e.event_date FROM booking_requests b JOIN events e ON e.id = b.event_id WHERE b.artist_id = ? ORDER BY b.created_at DESC LIMIT 10').bind(profile.id).all()
+        bookings = bRes.results
+      }
+    } else if (user.role === 'organizer') {
+      const evRes = await c.env.DB.prepare('SELECT * FROM events WHERE organizer_id = ? ORDER BY created_at DESC LIMIT 10').bind(targetId).all()
+      events = evRes.results
+      const bRes = await c.env.DB.prepare('SELECT b.*, e.title as event_title, ap.stage_name FROM booking_requests b JOIN events e ON e.id = b.event_id JOIN artist_profiles ap ON ap.id = b.artist_id WHERE e.organizer_id = ? ORDER BY b.created_at DESC LIMIT 10').bind(targetId).all()
+      bookings = bRes.results
+    }
+
+    return c.json({ success: true, user, profile, rates, works, events, bookings })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
 export default admin

@@ -264,6 +264,8 @@ function getHTML(): string {
 
     /* Universal mobile helpers applied via JS */
     @media (max-width: 768px) {
+      /* Landing nav compact on mobile */
+      .nav-tagline { display: none; }
       /* All inline grid 2-col become 1-col */
       [style*="grid-template-columns:1fr 1fr"],
       [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
@@ -306,12 +308,12 @@ function getHTML(): string {
 <!-- ========== LANDING PAGE ========== -->
 <div id="landingPage" class="app">
   <nav style="background:rgba(26,15,0,0.96); backdrop-filter:blur(12px); position:fixed; top:0; width:100%; z-index:100; border-bottom:1px solid rgba(251,191,36,0.15); box-shadow:0 2px 20px rgba(249,115,22,0.1)">
-    <div style="max-width:1200px; margin:0 auto; padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between">
-      <div style="display:flex; align-items:center; gap:10px">
-        <span style="font-size:1.8rem">🎬</span>
+    <div style="max-width:1200px; margin:0 auto; padding:0.6rem 1rem; display:flex; align-items:center; justify-content:space-between">
+      <div style="display:flex; align-items:center; gap:8px">
+        <span style="font-size:1.5rem">🎬</span>
         <div>
-          <span style="font-size:1.3rem; font-weight:800; background:linear-gradient(135deg,#f97316,#fbbf24); -webkit-background-clip:text; -webkit-text-fill-color:transparent">ArtistHub</span>
-          <div style="font-size:10px; color:#92400e; margin-top:-2px; letter-spacing:1px">INDIA'S PREMIER ARTIST PLATFORM</div>
+          <span style="font-size:1.2rem; font-weight:800; background:linear-gradient(135deg,#f97316,#fbbf24); -webkit-background-clip:text; -webkit-text-fill-color:transparent">ArtistHub</span>
+          <div style="font-size:9px; color:#92400e; margin-top:-2px; letter-spacing:1px" class="nav-tagline">INDIA'S PREMIER ARTIST PLATFORM</div>
         </div>
       </div>
       <div style="display:flex; gap:12px; align-items:center">
@@ -322,7 +324,7 @@ function getHTML(): string {
   </nav>
 
   <!-- Hero -->
-  <div class="hero-gradient" style="padding:8rem 1.5rem 5rem; text-align:center; position:relative; overflow:hidden">
+  <div class="hero-gradient" style="padding:5rem 1.5rem 3rem; text-align:center; position:relative; overflow:hidden">
     <div style="position:absolute; inset:0; background:radial-gradient(ellipse at 30% 30%, rgba(249,115,22,0.12) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(251,191,36,0.08) 0%, transparent 55%); pointer-events:none"></div>
     <div style="position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, rgba(251,191,36,0.4), transparent)"></div>
     <div style="max-width:900px; margin:0 auto; position:relative; z-index:1">

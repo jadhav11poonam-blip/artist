@@ -776,6 +776,10 @@ async function releasePayment(id) {
 }
 
 // ---- Admin Users ----
+// ============================
+// USER MANAGEMENT (Admin)
+// ============================
+
 async function renderAdminUsers() {
   setPage('User Management');
   const res = await api('GET', '/api/admin/users');
@@ -783,24 +787,41 @@ async function renderAdminUsers() {
   document.getElementById('pageContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
       <h3 style="font-weight:700;color:#fef3c7;margin:0"><i class="fas fa-users mr-2"></i>All Users (${(res.users||[]).length})</h3>
-      <input class="ah-input" style="max-width:220px;padding:8px 12px;font-size:13px" placeholder="🔍 Search users..." oninput="filterUsersList(this.value)">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input class="ah-input" style="width:200px;padding:8px 12px;font-size:13px" placeholder="🔍 Search users..." oninput="filterUsersList(this.value)">
+        <button class="btn-primary" style="padding:8px 14px;font-size:13px;white-space:nowrap" onclick="showCreateUserModal()">
+          <i class="fas fa-user-plus mr-1"></i>New User
+        </button>
+      </div>
     </div>
     <div id="usersList" style="display:grid;gap:8px">
       ${(res.users||[]).map(u => `
-        <div class="ah-card user-card" style="padding:1rem" data-name="${u.name||''}" data-email="${u.email||''}">
+        <div class="ah-card user-card" style="padding:1rem" data-name="${(u.name||'').replace(/"/g,'&quot;')}" data-email="${u.email||''}">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <div style="display:flex;align-items:center;gap:10px">
-              <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${roleColors[u.role]||'#7c3aed'},${roleColors[u.role]||'#4f46e5'}99);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0">${u.name?u.name[0].toUpperCase():''}</div>
-              <div>
-                <div style="font-weight:700;font-size:14px">${u.name}</div>
-                <div style="font-size:12px;color:#64748b">${u.email}${u.phone?' · '+u.phone:''}</div>
+            <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
+              <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,${roleColors[u.role]||'#7c3aed'},${roleColors[u.role]||'#4f46e5'}99);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;opacity:${u.is_active?1:0.5}">${u.name?u.name[0].toUpperCase():'?'}</div>
+              <div style="min-width:0">
+                <div style="font-weight:700;font-size:14px;${u.is_active?'':'color:#64748b;text-decoration:line-through'}">${u.name}</div>
+                <div style="font-size:12px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${u.email}${u.phone?' · '+u.phone:''}</div>
                 <div style="font-size:11px;color:#475569;margin-top:2px">Joined: ${new Date(u.created_at).toLocaleDateString('en-IN')}</div>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
               <span class="badge" style="background:${roleColors[u.role]||'#7c3aed'}22;color:${roleColors[u.role]||'#a78bfa'};text-transform:capitalize">${u.role.replace('_',' ')}</span>
-              <span class="badge ${u.is_active?'badge-approved':'badge-rejected'}">${u.is_active?'Active':'Inactive'}</span>
-              ${u.role !== 'super_admin' ? `<button class="btn-danger" style="padding:4px 10px;font-size:11px" onclick="showUserResetPwd(${u.id},'${(u.name||'').replace(/'/g,"\\'")}','${u.email}')"><i class="fas fa-key mr-1"></i>Reset Pwd</button>` : ''}
+              <span class="badge ${u.is_active?'badge-approved':'badge-rejected'}">${u.is_active?'Active':'Disabled'}</span>
+              <button class="btn-outline" style="padding:4px 9px;font-size:11px;border-color:rgba(96,165,250,0.4);color:#60a5fa" onclick="viewUserDetail(${u.id})">
+                <i class="fas fa-eye mr-1"></i>Detail
+              </button>
+              ${u.role !== 'super_admin' ? `
+              <button class="btn-outline" style="padding:4px 9px;font-size:11px" onclick="showUserResetPwd(${u.id},'${(u.name||'').replace(/'/g,"\\'")}','${u.email}')">
+                <i class="fas fa-key mr-1"></i>Pwd
+              </button>
+              <button class="btn-outline" style="padding:4px 9px;font-size:11px;border-color:${u.is_active?'rgba(251,191,36,0.4)':'rgba(16,185,129,0.4)'};color:${u.is_active?'#fbbf24':'#10b981'}" onclick="toggleUserStatus(${u.id},'${(u.name||'').replace(/'/g,"\\'")}',${u.is_active})">
+                <i class="fas fa-${u.is_active?'ban':'check'} mr-1"></i>${u.is_active?'Disable':'Enable'}
+              </button>
+              <button class="btn-danger" style="padding:4px 9px;font-size:11px" onclick="deleteUserConfirm(${u.id},'${(u.name||'').replace(/'/g,"\\'")}')">
+                <i class="fas fa-trash mr-1"></i>Del
+              </button>` : ''}
             </div>
           </div>
         </div>`).join('')}
@@ -812,10 +833,296 @@ function filterUsersList(q) {
   document.querySelectorAll('.user-card').forEach(el => {
     const name = el.dataset.name.toLowerCase();
     const email = el.dataset.email.toLowerCase();
-    el.style.display = (name.includes(q.toLowerCase()) || email.includes(q.toLowerCase())) ? 'block' : 'none';
+    el.style.display = (name.includes(q.toLowerCase()) || email.includes(q.toLowerCase())) ? '' : 'none';
   });
 }
 
+// ---- Create User Modal ----
+function showCreateUserModal() {
+  const old = document.getElementById('createUserModal');
+  if (old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'createUserModal';
+  modal.className = 'modal-backdrop';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:460px;width:95%">
+      <h3 style="font-weight:700;color:#f97316;margin-bottom:1rem"><i class="fas fa-user-plus mr-2"></i>Create New User</h3>
+      <div style="display:grid;gap:10px">
+        <div>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Full Name *</label>
+          <input id="cuName" class="ah-input" placeholder="User's full name">
+        </div>
+        <div>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Email *</label>
+          <input id="cuEmail" class="ah-input" type="email" placeholder="user@example.com">
+        </div>
+        <div>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Phone</label>
+          <input id="cuPhone" class="ah-input" type="tel" placeholder="9876543210">
+        </div>
+        <div>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Role *</label>
+          <select id="cuRole" class="ah-input">
+            <option value="artist">Artist</option>
+            <option value="organizer">Organizer</option>
+            <option value="super_admin">Super Admin</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Password *</label>
+          <input id="cuPwd" class="ah-input" type="password" placeholder="Min 6 characters">
+        </div>
+        <div>
+          <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:4px">Confirm Password *</label>
+          <input id="cuPwdC" class="ah-input" type="password" placeholder="Re-enter password">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:1.2rem">
+        <button class="btn-outline" style="flex:1" onclick="document.getElementById('createUserModal').remove()">Cancel</button>
+        <button class="btn-primary" style="flex:1" id="cuBtn" onclick="doCreateUser()">
+          <i class="fas fa-user-plus mr-1"></i>Create User
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  setTimeout(() => document.getElementById('cuName')?.focus(), 100);
+}
+
+async function doCreateUser() {
+  const name = document.getElementById('cuName').value.trim();
+  const email = document.getElementById('cuEmail').value.trim();
+  const phone = document.getElementById('cuPhone').value.trim();
+  const role = document.getElementById('cuRole').value;
+  const pwd = document.getElementById('cuPwd').value;
+  const pwdC = document.getElementById('cuPwdC').value;
+  if (!name || !email || !role || !pwd) return notify('सर्व required fields भरा', 'error');
+  if (pwd.length < 6) return notify('Password minimum 6 characters असावे', 'error');
+  if (pwd !== pwdC) return notify('Passwords match होत नाहीत!', 'error');
+  const btn = document.getElementById('cuBtn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Creating...';
+  const res = await api('POST', '/api/admin/users', { name, email, phone, role, password: pwd });
+  if (res.success) {
+    document.getElementById('createUserModal').remove();
+    notify('✅ ' + res.message, 'success');
+    renderAdminUsers();
+  } else {
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus mr-1"></i>Create User';
+    notify(res.error || 'Creation failed', 'error');
+  }
+}
+
+// ---- Toggle User Status ----
+async function toggleUserStatus(userId, userName, isActive) {
+  const action = isActive ? 'disable' : 'enable';
+  if (!confirm(`${userName} ला ${action} करायचे आहे का?`)) return;
+  const res = await api('PUT', `/api/admin/users/${userId}/toggle`);
+  if (res.success) {
+    notify('✅ ' + res.message, 'success');
+    renderAdminUsers();
+  } else {
+    notify(res.error || 'Failed', 'error');
+  }
+}
+
+// ---- Delete User ----
+function deleteUserConfirm(userId, userName) {
+  const old = document.getElementById('deleteUserModal');
+  if (old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'deleteUserModal';
+  modal.className = 'modal-backdrop';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:400px;text-align:center">
+      <div style="font-size:3rem;margin-bottom:0.5rem">🗑️</div>
+      <h3 style="font-weight:700;color:#ef4444;margin-bottom:0.5rem">Delete User?</h3>
+      <p style="color:#94a3b8;font-size:14px;margin-bottom:0.5rem"><strong style="color:#fbbf24">${userName}</strong> ला permanently delete करायचे आहे का?</p>
+      <p style="color:#f87171;font-size:12px;margin-bottom:1.5rem;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:8px">
+        ⚠️ हे action undo होणार नाही. त्यांचे सर्व profile, works, rates delete होतील.
+      </p>
+      <div style="display:flex;gap:10px">
+        <button class="btn-outline" style="flex:1" onclick="document.getElementById('deleteUserModal').remove()">Cancel</button>
+        <button class="btn-danger" style="flex:1" id="delUserBtn" onclick="doDeleteUser(${userId})">
+          <i class="fas fa-trash mr-1"></i>Delete Permanently
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
+async function doDeleteUser(userId) {
+  const btn = document.getElementById('delUserBtn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Deleting...';
+  const res = await api('DELETE', `/api/admin/users/${userId}`);
+  if (res.success) {
+    document.getElementById('deleteUserModal').remove();
+    notify('✅ ' + res.message, 'success');
+    renderAdminUsers();
+  } else {
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash mr-1"></i>Delete Permanently';
+    notify(res.error || 'Delete failed', 'error');
+  }
+}
+
+// ---- View User Detail / Portfolio ----
+async function viewUserDetail(userId) {
+  const old = document.getElementById('userDetailModal');
+  if (old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'userDetailModal';
+  modal.className = 'modal-backdrop';
+  modal.style.display = 'flex';
+  modal.innerHTML = `<div class="modal" style="max-width:620px;width:95%;max-height:88vh;overflow-y:auto">
+    <div style="text-align:center;padding:2rem 0"><i class="fas fa-spinner fa-spin" style="font-size:2rem;color:#f97316"></i></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+
+  const res = await api('GET', `/api/admin/users/${userId}`);
+  if (res.error) {
+    modal.querySelector('.modal').innerHTML = `<p style="color:#ef4444;text-align:center">${res.error}</p>`;
+    return;
+  }
+  const u = res.user;
+  const p = res.profile;
+  const roleColors = { super_admin: '#ef4444', artist: '#f59e0b', organizer: '#3b82f6' };
+  const rc = roleColors[u.role] || '#7c3aed';
+
+  let portfolioHTML = '';
+  if (u.role === 'artist' && p) {
+    const industries = (() => { try { return JSON.parse(p.industries || p.industry || '[]'); } catch(e) { return p.industry ? [p.industry] : []; } })();
+    const langs = (() => { try { return JSON.parse(p.languages || '[]'); } catch(e) { return (p.languages||'').split(',').filter(Boolean); } })();
+    portfolioHTML = `
+      <div style="margin-top:1rem">
+        <!-- Profile Info -->
+        <div style="background:rgba(249,115,22,0.06);border:1px solid rgba(249,115,22,0.15);border-radius:12px;padding:1rem;margin-bottom:1rem">
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0">${u.name?u.name[0].toUpperCase():'?'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:16px;font-weight:800;color:#fef3c7">${p.stage_name || u.name}</div>
+              <div style="font-size:12px;color:#f97316;margin-top:2px;text-transform:capitalize">${p.category || ''} ${p.experience_years ? '· ' + p.experience_years + ' yrs exp' : ''}</div>
+              <div style="font-size:12px;color:#64748b;margin-top:2px">${p.city ? p.city + (p.state ? ', ' + p.state : '') : ''}</div>
+              <div style="margin-top:6px">
+                <span class="badge" style="background:${p.approval_status==='approved'?'#10b98122':'#f5940b22'};color:${p.approval_status==='approved'?'#10b981':'#f59e0b'}">${p.approval_status}</span>
+                ${p.is_featured ? '<span class="badge" style="background:#fbbf2422;color:#fbbf24">⭐ Featured</span>' : ''}
+              </div>
+            </div>
+          </div>
+          ${p.bio ? `<p style="color:#a16207;font-size:13px;margin-top:10px;line-height:1.6">${p.bio}</p>` : ''}
+          ${industries.length ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">${industries.map(i => `<span style="background:rgba(251,191,36,0.15);color:#fbbf24;padding:2px 8px;border-radius:20px;font-size:11px">${i}</span>`).join('')}</div>` : ''}
+          ${langs.length ? `<div style="margin-top:6px;font-size:12px;color:#64748b">🗣️ ${langs.join(', ')}</div>` : ''}
+        </div>
+
+        <!-- Rate Packages -->
+        ${(res.rates||[]).length > 0 ? `
+        <div style="margin-bottom:1rem">
+          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">💰 Rate Packages</div>
+          <div style="display:grid;gap:6px">
+            ${res.rates.map(r => `
+              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(251,191,36,0.15);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+                <span style="font-size:13px;font-weight:600;text-transform:capitalize">${r.event_type}</span>
+                <span style="color:#10b981;font-size:13px;font-weight:700">₹${(r.min_rate||0).toLocaleString('en-IN')} – ₹${(r.max_rate||0).toLocaleString('en-IN')}</span>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
+
+        <!-- Works -->
+        ${(res.works||[]).length > 0 ? `
+        <div style="margin-bottom:1rem">
+          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">🎬 Works (${res.works.length})</div>
+          <div style="display:grid;gap:6px">
+            ${res.works.slice(0,5).map(w => `
+              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+                <div>
+                  <div style="font-size:13px;font-weight:600">${w.title}</div>
+                  <div style="font-size:11px;color:#64748b">${w.type || ''} ${w.year ? '· ' + w.year : ''} ${w.role ? '· ' + w.role : ''}</div>
+                </div>
+                <span class="badge badge-${w.status==='released'?'approved':w.status==='ongoing'?'pending':'rejected'}" style="font-size:10px">${w.status}</span>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
+
+        <!-- Recent Bookings -->
+        ${(res.bookings||[]).length > 0 ? `
+        <div>
+          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">📋 Recent Bookings</div>
+          <div style="display:grid;gap:6px">
+            ${res.bookings.slice(0,4).map(b => `
+              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+                <div style="font-size:13px">${b.event_title || 'Event'}</div>
+                <span class="badge badge-${b.status==='confirmed'?'approved':b.status==='pending'?'pending':'rejected'}" style="font-size:10px">${b.status}</span>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
+
+        <!-- Social Links -->
+        ${(p.social_instagram||p.social_youtube||p.social_facebook||p.imdb_url) ? `
+        <div style="margin-top:1rem;display:flex;gap:10px;flex-wrap:wrap">
+          ${p.social_instagram ? `<a href="${p.social_instagram}" target="_blank" style="color:#e4405f;font-size:13px"><i class="fab fa-instagram mr-1"></i>Instagram</a>` : ''}
+          ${p.social_youtube ? `<a href="${p.social_youtube}" target="_blank" style="color:#ff0000;font-size:13px"><i class="fab fa-youtube mr-1"></i>YouTube</a>` : ''}
+          ${p.social_facebook ? `<a href="${p.social_facebook}" target="_blank" style="color:#1877f2;font-size:13px"><i class="fab fa-facebook mr-1"></i>Facebook</a>` : ''}
+          ${p.imdb_url ? `<a href="${p.imdb_url}" target="_blank" style="color:#f5c518;font-size:13px"><i class="fas fa-film mr-1"></i>IMDb</a>` : ''}
+        </div>` : ''}
+      </div>
+    `;
+  } else if (u.role === 'organizer') {
+    portfolioHTML = `
+      <div style="margin-top:1rem">
+        ${(res.events||[]).length > 0 ? `
+        <div style="margin-bottom:1rem">
+          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">📅 Events Created (${res.events.length})</div>
+          <div style="display:grid;gap:6px">
+            ${res.events.slice(0,5).map(e => `
+              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:8px 12px">
+                <div style="font-size:13px;font-weight:600">${e.title}</div>
+                <div style="font-size:11px;color:#64748b">${e.event_type||''} · ${e.city||''} · ₹${(e.budget_min||0).toLocaleString('en-IN')}–₹${(e.budget_max||0).toLocaleString('en-IN')}</div>
+              </div>`).join('')}
+          </div>
+        </div>` : '<p style="color:#64748b;font-size:13px">No events created yet.</p>'}
+      </div>
+    `;
+  }
+
+  const socials = p ? `${p.social_instagram||p.social_youtube||p.social_facebook||p.imdb_url ? '' : ''}` : '';
+
+  modal.querySelector('.modal').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,${rc},${rc}99);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700">${u.name?u.name[0].toUpperCase():'?'}</div>
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#fef3c7">${u.name}</div>
+          <div style="font-size:12px;color:#64748b">${u.email}${u.phone?' · '+u.phone:''}</div>
+          <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+            <span class="badge" style="background:${rc}22;color:${rc};text-transform:capitalize">${u.role.replace('_',' ')}</span>
+            <span class="badge ${u.is_active?'badge-approved':'badge-rejected'}">${u.is_active?'Active':'Disabled'}</span>
+            ${u.referral_code ? `<span style="font-size:11px;color:#64748b">Code: <strong style="color:#fbbf24">${u.referral_code}</strong></span>` : ''}
+          </div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('userDetailModal').remove()" style="background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;padding:4px;flex-shrink:0">✕</button>
+    </div>
+    <div style="font-size:12px;color:#475569;margin-bottom:0.5rem">Joined: ${new Date(u.created_at).toLocaleDateString('en-IN')}</div>
+    <hr style="border:none;border-top:1px solid rgba(255,255,255,0.07);margin:0.5rem 0">
+    ${portfolioHTML || `<p style="color:#64748b;font-size:13px;text-align:center;padding:1rem 0">No detailed profile data available.</p>`}
+    <div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">
+      ${u.role !== 'super_admin' ? `
+      <button class="btn-outline" style="flex:1;min-width:120px;font-size:12px" onclick="document.getElementById('userDetailModal').remove();showUserResetPwd(${u.id},'${(u.name||'').replace(/'/g,"\\'")}','${u.email}')">
+        <i class="fas fa-key mr-1"></i>Reset Password
+      </button>
+      <button class="btn-outline" style="flex:1;min-width:120px;font-size:12px;border-color:${u.is_active?'rgba(251,191,36,0.4)':'rgba(16,185,129,0.4)'};color:${u.is_active?'#fbbf24':'#10b981'}" onclick="document.getElementById('userDetailModal').remove();toggleUserStatus(${u.id},'${(u.name||'').replace(/'/g,"\\'")}',${u.is_active})">
+        <i class="fas fa-${u.is_active?'ban':'check'} mr-1"></i>${u.is_active?'Disable':'Enable'}
+      </button>` : ''}
+      <button class="btn-outline" style="flex:1;min-width:120px;font-size:12px" onclick="document.getElementById('userDetailModal').remove()">Close</button>
+    </div>
+  `;
+}
+
+// ---- Reset Password Modal ----
 function showUserResetPwd(userId, userName, userEmail) {
   const existing = document.getElementById('userResetPwdModal');
   if (existing) existing.remove();
@@ -847,6 +1154,7 @@ function showUserResetPwd(userId, userName, userEmail) {
     </div>
   `;
   document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
 }
 
 async function doUserResetPwd(userId) {
