@@ -139,7 +139,7 @@ function initApp() {
 function setupSidebar() {
   const user = currentUser;
   document.getElementById('sidebarUserInfo').innerHTML = `
-    <div style="color:#fbbf24;font-weight:700;font-size:13px">${user.name}</div>
+    <div style="color:#34d399;font-weight:700;font-size:13px">${user.name}</div>
     <div style="color:#92400e;text-transform:capitalize;font-size:11px">${user.role.replace('_',' ')}</div>
   `;
   document.getElementById('topbarUser').innerHTML = `<span style="color:#f97316;font-size:12px">${user.name.split(' ')[0]}</span>`;
@@ -469,7 +469,7 @@ function showResetPasswordModal(userId, artistLabel) {
       <div style="text-align:center;margin-bottom:1.5rem">
         <div style="font-size:2.5rem;margin-bottom:0.5rem">🔐</div>
         <h2 style="font-weight:900;background:linear-gradient(135deg,#ef4444,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0;font-size:1.4rem">Reset Password</h2>
-        <p style="color:#92400e;font-size:13px;margin-top:6px">Artist: <strong style="color:#fbbf24">${artistLabel}</strong></p>
+        <p style="color:#92400e;font-size:13px;margin-top:6px">Artist: <strong style="color:#34d399">${artistLabel}</strong></p>
       </div>
       <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:12px;font-size:12px;color:#fca5a5;margin-bottom:1.2rem">
         <i class="fas fa-exclamation-triangle mr-1"></i>
@@ -550,7 +550,7 @@ async function renderAdminReferrals() {
                 ${r.referrer_name} <span style="color:#64748b;font-size:12px">(${r.referrer_email})</span>
               </div>
               <div style="font-size:13px;color:#92400e;margin-top:4px">
-                Referred: <strong style="color:#fbbf24">${r.referred_name}</strong> · Event: <span style="color:#94a3b8">${r.event_title || 'N/A'}</span>
+                Referred: <strong style="color:#34d399">${r.referred_name}</strong> · Event: <span style="color:#94a3b8">${r.event_title || 'N/A'}</span>
               </div>
               <div style="font-size:12px;color:#64748b;margin-top:2px">
                 Event Value: ₹${fmtNum(r.total_event_amount)} · Rate: ${r.commission_rate}% · Date: ${r.event_date || ''}
@@ -606,7 +606,7 @@ async function renderArtistReferral() {
         <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#f97316,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:1.5rem">🔗</div>
         <div>
           <h3 style="font-weight:800;font-size:1.2rem;color:#fef3c7;margin:0">तुमचा Referral Link</h3>
-          <p style="color:#92400e;font-size:13px;margin:4px 0 0">हा link share करा आणि प्रत्येक event वर <strong style="color:#fbbf24">2% commission</strong> मिळवा!</p>
+          <p style="color:#92400e;font-size:13px;margin:4px 0 0">हा link share करा आणि प्रत्येक event वर <strong style="color:#34d399">2% commission</strong> मिळवा!</p>
         </div>
       </div>
 
@@ -615,7 +615,7 @@ async function renderArtistReferral() {
         <div style="font-size:12px;color:#92400e;margin-bottom:6px;font-weight:600">तुमचा Referral Code</div>
         <div style="display:flex;align-items:center;gap:10px">
           <div style="font-size:1.8rem;font-weight:900;letter-spacing:4px;background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent">${code}</div>
-          <button onclick="copyToClipboard('${code}','code')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">
+          <button onclick="copyToClipboard('${code}','code')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#34d399;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">
             <i class="fas fa-copy mr-1"></i>Copy Code
           </button>
         </div>
@@ -626,7 +626,7 @@ async function renderArtistReferral() {
         <div style="font-size:12px;color:#92400e;margin-bottom:6px;font-weight:600">Full Referral Link</div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <div style="font-size:13px;color:#94a3b8;word-break:break-all;flex:1;font-family:monospace">${referralLink}</div>
-          <button onclick="copyToClipboard('${referralLink}','link')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap">
+          <button onclick="copyToClipboard('${referralLink}','link')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#34d399;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap">
             <i class="fas fa-copy mr-1"></i>Copy Link
           </button>
         </div>
@@ -637,19 +637,19 @@ async function renderArtistReferral() {
         <button onclick="shareWhatsApp('${referralLink}')" style="background:rgba(37,211,102,0.15);border:1px solid rgba(37,211,102,0.3);color:#25d366;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px">
           <i class="fab fa-whatsapp mr-2"></i>WhatsApp वर Share करा
         </button>
-        <button onclick="copyToClipboard('${referralLink}','link')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px">
+        <button onclick="copyToClipboard('${referralLink}','link')" style="background:rgba(249,115,22,0.15);border:1px solid rgba(251,191,36,0.3);color:#34d399;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px">
           <i class="fas fa-link mr-2"></i>Link Copy करा
         </button>
       </div>
 
       <!-- How it Works -->
       <div style="margin-top:1.5rem;padding:1rem;background:rgba(249,115,22,0.06);border-radius:10px;border:1px solid rgba(251,191,36,0.15)">
-        <div style="font-weight:700;color:#fbbf24;margin-bottom:8px"><i class="fas fa-info-circle mr-1"></i>कसे काम करते?</div>
+        <div style="font-weight:700;color:#34d399;margin-bottom:8px"><i class="fas fa-info-circle mr-1"></i>कसे काम करते?</div>
         <div style="font-size:13px;color:#92400e;line-height:1.8">
           1️⃣ वरील link/code इतर artists ना share करा<br>
           2️⃣ ते तुमच्या link वरून register करतात<br>
           3️⃣ ते आमच्या platform वरून event complete करतात<br>
-          4️⃣ तुम्हाला <strong style="color:#fbbf24">त्या event च्या total value च्या 2% commission</strong> मिळते<br>
+          4️⃣ तुम्हाला <strong style="color:#34d399">त्या event च्या total value च्या 2% commission</strong> मिळते<br>
           5️⃣ हे प्रत्येक event साठी lifetime मिळत राहते! 🎉
         </div>
       </div>
@@ -939,7 +939,7 @@ function deleteUserConfirm(userId, userName) {
     <div class="modal" style="max-width:400px;text-align:center">
       <div style="font-size:3rem;margin-bottom:0.5rem">🗑️</div>
       <h3 style="font-weight:700;color:#ef4444;margin-bottom:0.5rem">Delete User?</h3>
-      <p style="color:#94a3b8;font-size:14px;margin-bottom:0.5rem"><strong style="color:#fbbf24">${userName}</strong> ला permanently delete करायचे आहे का?</p>
+      <p style="color:#94a3b8;font-size:14px;margin-bottom:0.5rem"><strong style="color:#34d399">${userName}</strong> ला permanently delete करायचे आहे का?</p>
       <p style="color:#f87171;font-size:12px;margin-bottom:1.5rem;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:8px">
         ⚠️ हे action undo होणार नाही. त्यांचे सर्व profile, works, rates delete होतील.
       </p>
@@ -1009,19 +1009,19 @@ async function viewUserDetail(userId) {
               <div style="font-size:12px;color:#64748b;margin-top:2px">${p.city ? p.city + (p.state ? ', ' + p.state : '') : ''}</div>
               <div style="margin-top:6px">
                 <span class="badge" style="background:${p.approval_status==='approved'?'#10b98122':'#f5940b22'};color:${p.approval_status==='approved'?'#10b981':'#f59e0b'}">${p.approval_status}</span>
-                ${p.is_featured ? '<span class="badge" style="background:#fbbf2422;color:#fbbf24">⭐ Featured</span>' : ''}
+                ${p.is_featured ? '<span class="badge" style="background:#fbbf2422;color:#34d399">⭐ Featured</span>' : ''}
               </div>
             </div>
           </div>
           ${p.bio ? `<p style="color:#a16207;font-size:13px;margin-top:10px;line-height:1.6">${p.bio}</p>` : ''}
-          ${industries.length ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">${industries.map(i => `<span style="background:rgba(251,191,36,0.15);color:#fbbf24;padding:2px 8px;border-radius:20px;font-size:11px">${i}</span>`).join('')}</div>` : ''}
+          ${industries.length ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">${industries.map(i => `<span style="background:rgba(251,191,36,0.15);color:#34d399;padding:2px 8px;border-radius:20px;font-size:11px">${i}</span>`).join('')}</div>` : ''}
           ${langs.length ? `<div style="margin-top:6px;font-size:12px;color:#64748b">🗣️ ${langs.join(', ')}</div>` : ''}
         </div>
 
         <!-- Rate Packages -->
         ${(res.rates||[]).length > 0 ? `
         <div style="margin-bottom:1rem">
-          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">💰 Rate Packages</div>
+          <div style="font-weight:700;color:#34d399;font-size:13px;margin-bottom:6px">💰 Rate Packages</div>
           <div style="display:grid;gap:6px">
             ${res.rates.map(r => `
               <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(251,191,36,0.15);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
@@ -1034,7 +1034,7 @@ async function viewUserDetail(userId) {
         <!-- Works -->
         ${(res.works||[]).length > 0 ? `
         <div style="margin-bottom:1rem">
-          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">🎬 Works (${res.works.length})</div>
+          <div style="font-weight:700;color:#34d399;font-size:13px;margin-bottom:6px">🎬 Works (${res.works.length})</div>
           <div style="display:grid;gap:6px">
             ${res.works.slice(0,5).map(w => `
               <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
@@ -1050,7 +1050,7 @@ async function viewUserDetail(userId) {
         <!-- Recent Bookings -->
         ${(res.bookings||[]).length > 0 ? `
         <div>
-          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">📋 Recent Bookings</div>
+          <div style="font-weight:700;color:#34d399;font-size:13px;margin-bottom:6px">📋 Recent Bookings</div>
           <div style="display:grid;gap:6px">
             ${res.bookings.slice(0,4).map(b => `
               <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
@@ -1075,7 +1075,7 @@ async function viewUserDetail(userId) {
       <div style="margin-top:1rem">
         ${(res.events||[]).length > 0 ? `
         <div style="margin-bottom:1rem">
-          <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px">📅 Events Created (${res.events.length})</div>
+          <div style="font-weight:700;color:#34d399;font-size:13px;margin-bottom:6px">📅 Events Created (${res.events.length})</div>
           <div style="display:grid;gap:6px">
             ${res.events.slice(0,5).map(e => `
               <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:8px 12px">
@@ -1100,7 +1100,7 @@ async function viewUserDetail(userId) {
           <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
             <span class="badge" style="background:${rc}22;color:${rc};text-transform:capitalize">${u.role.replace('_',' ')}</span>
             <span class="badge ${u.is_active?'badge-approved':'badge-rejected'}">${u.is_active?'Active':'Disabled'}</span>
-            ${u.referral_code ? `<span style="font-size:11px;color:#64748b">Code: <strong style="color:#fbbf24">${u.referral_code}</strong></span>` : ''}
+            ${u.referral_code ? `<span style="font-size:11px;color:#64748b">Code: <strong style="color:#34d399">${u.referral_code}</strong></span>` : ''}
           </div>
         </div>
       </div>
@@ -1133,7 +1133,7 @@ function showUserResetPwd(userId, userName, userEmail) {
   modal.innerHTML = `
     <div class="modal" style="max-width:420px">
       <h3 style="font-weight:700;color:#f97316;margin-bottom:0.5rem"><i class="fas fa-key mr-2"></i>Reset Password</h3>
-      <p style="color:#64748b;font-size:13px;margin-bottom:1rem">User: <strong style="color:#fbbf24">${userName}</strong> (${userEmail})</p>
+      <p style="color:#64748b;font-size:13px;margin-bottom:1rem">User: <strong style="color:#34d399">${userName}</strong> (${userEmail})</p>
       <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px;font-size:12px;color:#f87171;margin-bottom:1rem">
         ⚠️ User ला नवीन password कळवायला विसरू नका.
       </div>
