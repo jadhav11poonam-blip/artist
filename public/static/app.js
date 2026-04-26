@@ -209,8 +209,8 @@ function setActiveNav(el) {
     n.style.color = '#94a3b8';
   });
   el.classList.add('active-nav');
-  el.style.background = 'rgba(249,115,22,0.15)';
-  el.style.color = '#fbbf24';
+  el.style.background = 'rgba(5,150,105,0.18)';
+  el.style.color = '#34d399';
 }
 
 function setBottomNav(idx) {
@@ -1807,11 +1807,12 @@ function eventCard(e) {
 }
 
 // ---- Create Event ----
-async function renderCreateEvent() {
+function renderCreateEvent() {
+  currentEventId = null; // Reset for new event
   setPage('Create New Event');
   document.getElementById('pageContent').innerHTML = `
     <div class="ah-card" style="padding:2rem;max-width:700px;margin:0 auto">
-      <h3 style="font-weight:700;color:#a78bfa;margin-bottom:1.5rem"><i class="fas fa-calendar-plus mr-2"></i>Create Event</h3>
+      <h3 style="font-weight:700;color:#34d399;margin-bottom:1.5rem"><i class="fas fa-calendar-plus mr-2"></i>Create Event</h3>
       <div style="margin-bottom:1rem">
         <label class="lbl">Event Title *</label>
         <input id="evTitle" class="ah-input" placeholder="E.g. Annual Company Gathering 2025">
@@ -1863,7 +1864,7 @@ async function renderCreateEvent() {
   `;
 }
 
-let currentEventId = null;
+let currentEventId = null; // Tracks current active event for booking requests
 
 async function createEvent() {
   const titleEl = document.getElementById('evTitle');

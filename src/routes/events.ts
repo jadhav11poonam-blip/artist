@@ -15,7 +15,7 @@ async function getCurrentUser(c: any) {
 events.post('/', async (c) => {
   try {
     const user = await getCurrentUser(c)
-    if (!user || user.role !== 'organizer') return c.json({ error: 'Organizer access required' }, 403)
+    if (!user || (user.role !== 'organizer' && user.role !== 'super_admin')) return c.json({ error: 'Organizer access required' }, 403)
 
     const body = await c.req.json()
     const { title, description, event_type, event_date, event_time, duration_hours, venue, city, state, budget_min, budget_max, audience_size, requirements } = body
@@ -119,7 +119,7 @@ events.get('/:id', async (c) => {
 events.post('/:id/request', async (c) => {
   try {
     const user = await getCurrentUser(c)
-    if (!user || user.role !== 'organizer') return c.json({ error: 'Organizer access required' }, 403)
+    if (!user || (user.role !== 'organizer' && user.role !== 'super_admin')) return c.json({ error: 'Organizer access required' }, 403)
 
     const eventId = c.req.param('id')
     const { artist_id, offered_amount, message } = await c.req.json()
@@ -172,7 +172,7 @@ events.post('/:id/request', async (c) => {
 events.post('/:id/confirm/:booking_id', async (c) => {
   try {
     const user = await getCurrentUser(c)
-    if (!user || user.role !== 'organizer') return c.json({ error: 'Organizer access required' }, 403)
+    if (!user || (user.role !== 'organizer' && user.role !== 'super_admin')) return c.json({ error: 'Organizer access required' }, 403)
 
     const { id: eventId, booking_id } = c.req.param()
 

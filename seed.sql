@@ -1,17 +1,18 @@
 -- Seed data for ArtistHub
--- Super Admin
+-- Passwords: Admin@123, Artist@123, Organizer@123 (SHA-256 with ah_salt_2024)
+-- Super Admin (Admin@123)
 INSERT OR IGNORE INTO users (email, password_hash, role, name, phone) VALUES 
-  ('admin@artisthub.in', '$2a$10$superadminhash', 'super_admin', 'Super Admin', '9999999999');
+  ('admin@artisthub.in', 'Emrb/s3x20XC4pbpScp//PNbPTRqFKjyIC3dUQykEi0=', 'super_admin', 'Super Admin', '9999999999');
 
--- Sample Artists
+-- Sample Artists (Artist@123)
 INSERT OR IGNORE INTO users (email, password_hash, role, name, phone) VALUES 
-  ('arun.kadam@example.com', '$2a$10$artisthash1', 'artist', 'Arun Kadam', '9876543210'),
-  ('priya.sharma@example.com', '$2a$10$artisthash2', 'artist', 'Priya Sharma', '9876543211'),
-  ('rahul.dev@example.com', '$2a$10$artisthash3', 'artist', 'Rahul Dev', '9876543212');
+  ('arun.kadam@example.com', 'Vo6/rnxzchzSIRTlVGyVhvmZNRm+OnGgr2c5KJYoLzk=', 'artist', 'Arun Kadam', '9876543210'),
+  ('priya.sharma@example.com', 'Vo6/rnxzchzSIRTlVGyVhvmZNRm+OnGgr2c5KJYoLzk=', 'artist', 'Priya Sharma', '9876543211'),
+  ('rahul.dev@example.com', 'Vo6/rnxzchzSIRTlVGyVhvmZNRm+OnGgr2c5KJYoLzk=', 'artist', 'Rahul Dev', '9876543212');
 
--- Sample Organizer
+-- Sample Organizer (Organizer@123)
 INSERT OR IGNORE INTO users (email, password_hash, role, name, phone) VALUES 
-  ('event.organizer@example.com', '$2a$10$organizerhash1', 'organizer', 'Amit Patel', '9876543220');
+  ('event.organizer@example.com', 'ZDIC/YW8RT45IDL3hs3ebj7m1g+umz8aSahkczOJoQs=', 'organizer', 'Amit Patel', '9876543220');
 
 -- Sample Artist Profiles (approved)
 INSERT OR IGNORE INTO artist_profiles (user_id, stage_name, bio, category, industry, languages, experience_years, city, state, approval_status) VALUES

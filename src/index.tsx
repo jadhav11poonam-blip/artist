@@ -340,7 +340,7 @@ function getHTML(): string {
   <div style="text-align:center">
     <div style="font-size:3rem; margin-bottom:1rem">🎬</div>
     <h2 style="background:linear-gradient(135deg,#f97316,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-size:1.8rem;font-weight:800;margin:0">ArtistHub</h2>
-    <p style="color:#92400e; margin-top:8px">India's Premier Artist Booking Platform</p>
+    <p style="color:#065f46; margin-top:8px">India's Premier Artist Booking Platform</p>
     <div style="width:200px; height:3px; background:rgba(251,191,36,0.15); border-radius:2px; margin:1.5rem auto; overflow:hidden">
       <div style="height:100%; width:60%; background:linear-gradient(90deg,#f97316,#fbbf24); border-radius:2px; animation:load 1s infinite alternate"></div>
     </div>
@@ -536,12 +536,14 @@ function getHTML(): string {
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doLogin()">
       <i class="fas fa-sign-in-alt mr-2"></i>Login
     </button>
-    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#92400e">
+    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#34d399">
       Don't have an account? <a href="#" onclick="showRegister()" style="color:#f59e0b; font-weight:600">Register here</a>
     </div>
     <div style="margin-top:1rem; padding:12px; background:rgba(5,150,105,0.1); border:1px solid rgba(5,150,105,0.28); border-radius:10px; font-size:12px; color:#34d399">
       <strong style="color:#f59e0b">Demo Credentials:</strong><br>
       Admin: admin@artisthub.in / Admin@123<br>
+      Organizer: event.organizer@example.com / Organizer@123<br>
+      Artist: arun.kadam@example.com / Artist@123<br>
       <span style="color:#059669">Or register as Artist/Organizer</span>
     </div>
     <button onclick="closeModal('loginModal')" style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#64748b; font-size:1.2rem; cursor:pointer">✕</button>
@@ -580,14 +582,14 @@ function getHTML(): string {
       <input type="password" id="regPassword" class="ah-input" placeholder="••••••••">
     </div>
     <div style="margin-bottom:1.5rem">
-      <label style="font-size:13px; color:#92400e; display:block; margin-bottom:6px"><i class="fas fa-share-alt mr-1" style="color:#f97316"></i>Referral Code <span style="color:#64748b;font-size:11px">(optional)</span></label>
+      <label style="font-size:13px; color:#6ee7b7; display:block; margin-bottom:6px"><i class="fas fa-share-alt mr-1" style="color:#059669"></i>Referral Code <span style="color:#64748b;font-size:11px">(optional)</span></label>
       <input type="text" id="refCodeInput" class="ah-input" placeholder="AHXXXXXX (जर कोणी refer केले असेल)" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
     </div>
     <button class="btn-primary" style="width:100%; padding:12px" onclick="doRegister()">
       <i class="fas fa-user-plus mr-2"></i>Create Account
     </button>
-    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#92400e">
-      Already have account? <a href="#" onclick="showLogin()" style="color:#fbbf24; font-weight:600">Login here</a>
+    <div style="text-align:center; margin-top:1rem; font-size:14px; color:#34d399">
+      Already have account? <a href="#" onclick="showLogin()" style="color:#f59e0b; font-weight:600">Login here</a>
     </div>
     <button onclick="closeModal('registerModal')" style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#64748b; font-size:1.2rem; cursor:pointer">✕</button>
   </div>
