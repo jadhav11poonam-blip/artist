@@ -1855,7 +1855,7 @@ function renderCreateEvent() {
         <label class="lbl">Special Requirements</label>
         <textarea id="evReq" class="ah-input" rows="2" placeholder="Any specific requirements for the artist..."></textarea>
       </div>
-      <button class="btn-gold" style="padding:12px 32px;font-size:1rem;width:100%" id="createEventBtn" onclick="createEvent()">
+      <button class="btn-gold" style="padding:12px 32px;font-size:1rem;width:100%" id="createEventBtn" onclick="submitCreateEvent()">
         <i class="fas fa-search mr-2"></i>Create Event & Find Artists
       </button>
     </div>
@@ -1866,7 +1866,7 @@ function renderCreateEvent() {
 
 let currentEventId = null; // Tracks current active event for booking requests
 
-async function createEvent() {
+async function submitCreateEvent() {
   const titleEl = document.getElementById('evTitle');
   const dateEl = document.getElementById('evDate');
   const budMinEl = document.getElementById('evBudgetMin');
