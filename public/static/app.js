@@ -437,9 +437,17 @@ async function renderAllArtists() {
             </div>
             <span class="badge badge-${a.approval_status}" style="flex-shrink:0">${a.approval_status}</span>
           </div>
+          <!-- Earnings Summary Row -->
+          <div id="earnings-row-${a.user_id}" style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:8px;padding:8px 10px;margin-bottom:8px;display:none">
+            <div style="font-size:11px;color:#6ee7b7;font-weight:600;margin-bottom:6px"><i class="fas fa-chart-line mr-1"></i>EARNINGS BREAKDOWN</div>
+            <div id="earnings-data-${a.user_id}" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:12px">
+              <div style="text-align:center"><div style="color:#64748b;font-size:10px">Direct Events</div><div style="color:#10b981;font-weight:700">Loading...</div></div>
+            </div>
+          </div>
           <div class="card-actions" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             ${a.is_featured ? '<span class="badge" style="background:rgba(245,158,11,0.2);color:#f59e0b"><i class="fas fa-star mr-1"></i>Featured</span>' : ''}
             ${a.approval_status==='pending' ? `<button class="btn-success" style="padding:4px 10px;font-size:11px" onclick="approveArtist(${a.user_id})"><i class="fas fa-check mr-1"></i>Approve</button>` : ''}
+            <button onclick="toggleArtistEarnings(${a.user_id})" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#10b981;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px"><i class="fas fa-rupee-sign mr-1"></i>Earnings</button>
             <button onclick="toggleFeatured(${a.user_id})" style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#f59e0b;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px">${a.is_featured?'Unfeature':'⭐ Feature'}</button>
             <button onclick="showResetPasswordModal(${a.user_id},'${(a.name||'').replace(/'/g,"\\'")} (${(a.email||'')})')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600"><i class="fas fa-key mr-1"></i>Reset Pwd</button>
           </div>
@@ -447,6 +455,47 @@ async function renderAllArtists() {
       `).join('')}
     </div>
   `;
+}
+
+// Toggle artist earnings panel
+async function toggleArtistEarnings(userId) {
+  const row = document.getElementById(`earnings-row-${userId}`);
+  const dataDiv = document.getElementById(`earnings-data-${userId}`);
+  if (!row) return;
+  if (row.style.display === 'none') {
+    row.style.display = 'block';
+    dataDiv.innerHTML = '<div style="color:#64748b;font-size:12px;text-align:center;padding:4px"><i class="fas fa-spinner fa-spin mr-1"></i>Loading...</div>';
+    const res = await api('GET', `/api/admin/artists/${userId}/earnings`);
+    if (res.success) {
+      const d = res.direct_earnings;
+      const r = res.referral_earnings;
+      dataDiv.innerHTML = `
+        <div style="text-align:center;padding:4px;background:rgba(16,185,129,0.06);border-radius:6px">
+          <div style="color:#64748b;font-size:10px;margin-bottom:2px">🎭 Direct Events</div>
+          <div style="color:#10b981;font-weight:800;font-size:14px">₹${fmtNum(d.released)}</div>
+          <div style="color:#64748b;font-size:10px">Released</div>
+          ${d.pending > 0 ? `<div style="color:#f59e0b;font-size:10px;margin-top:2px">₹${fmtNum(d.pending)} pending</div>` : ''}
+          <div style="color:#94a3b8;font-size:10px;margin-top:2px">${d.completed_events} events</div>
+        </div>
+        <div style="text-align:center;padding:4px;background:rgba(245,158,11,0.06);border-radius:6px">
+          <div style="color:#64748b;font-size:10px;margin-bottom:2px">🎁 Referral</div>
+          <div style="color:#f59e0b;font-weight:800;font-size:14px">₹${fmtNum(r.paid)}</div>
+          <div style="color:#64748b;font-size:10px">Paid</div>
+          ${r.pending > 0 ? `<div style="color:#f59e0b;font-size:10px;margin-top:2px">₹${fmtNum(r.pending)} pending</div>` : ''}
+          <div style="color:#94a3b8;font-size:10px;margin-top:2px">${r.referral_count} referrals</div>
+        </div>
+        <div style="text-align:center;padding:4px;background:rgba(167,139,250,0.08);border-radius:6px;border:1px solid rgba(167,139,250,0.2)">
+          <div style="color:#64748b;font-size:10px;margin-bottom:2px">💰 GRAND TOTAL</div>
+          <div style="color:#a78bfa;font-weight:900;font-size:15px">₹${fmtNum(res.grand_total)}</div>
+          <div style="color:#64748b;font-size:10px">All Time</div>
+        </div>
+      `;
+    } else {
+      dataDiv.innerHTML = '<div style="color:#ef4444;font-size:12px;text-align:center">Failed to load</div>';
+    }
+  } else {
+    row.style.display = 'none';
+  }
 }
 
 async function toggleFeatured(userId) {
@@ -758,9 +807,10 @@ async function renderAdminPayments() {
                 </div>
                 ${p.transaction_id ? `<div style="font-size:11px;color:#475569;margin-top:4px">TXN: ${p.transaction_id}</div>` : ''}
               </div>
-              <div style="display:flex;align-items:center;gap:8px">
-                <span class="badge ${p.payment_status==='released_to_artist'?'badge-approved':p.payment_status==='paid_to_platform'?'badge-confirmed':'badge-pending'}">${p.payment_status.replace(/_/g,' ')}</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="badge ${p.payment_status==='released_to_artist'?'badge-approved':p.payment_status==='paid_to_platform'?'badge-confirmed':p.payment_status==='refunded'?'badge-rejected':'badge-pending'}">${p.payment_status.replace(/_/g,' ')}</span>
                 ${p.payment_status==='paid_to_platform' ? `<button class="btn-success" style="padding:6px 14px;font-size:13px" onclick="releasePayment(${p.id})"><i class="fas fa-paper-plane mr-1"></i>Release to Artist</button>` : ''}
+                ${(p.payment_status==='paid_to_platform' || p.payment_status==='pending') ? `<button onclick="showCancelBookingModal(${p.booking_id},'${(p.event_title||'').replace(/'/g,"\\'")}',${p.payment_status==='paid_to_platform'?'true':'false'},'renderAdminPayments')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px"><i class="fas fa-ban mr-1"></i>Cancel & Refund</button>` : ''}
               </div>
             </div>
           </div>`).join('')}
@@ -1702,14 +1752,17 @@ async function renderArtistBookings() {
                 ${b.message ? `<div style="font-size:13px;color:#64748b;margin-top:6px;background:rgba(255,255,255,0.03);padding:8px;border-radius:6px">"${b.message}"</div>` : ''}
               </div>
               <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
-                <span class="badge badge-${b.status==='accepted'?'approved':b.status==='rejected'?'rejected':b.status==='confirmed'?'confirmed':'pending'}">${b.status}</span>
+                <span class="badge badge-${b.status==='accepted'?'approved':b.status==='rejected'?'rejected':b.status==='confirmed'?'confirmed':b.status==='cancelled'?'rejected':'pending'}">${b.status}</span>
                 ${b.status === 'pending' ? `
                   <div style="display:flex;gap:6px">
                     <button class="btn-success" style="padding:6px 16px;font-size:13px" onclick="respondBooking(${b.id},'accepted')"><i class="fas fa-check mr-1"></i>Accept</button>
                     <button class="btn-danger" style="padding:6px 16px;font-size:13px" onclick="respondBooking(${b.id},'rejected')"><i class="fas fa-times mr-1"></i>Decline</button>
                   </div>
                 ` : ''}
-                ${b.status === 'confirmed' ? '<span style="color:#10b981;font-size:13px;font-weight:600">✅ Confirmed! Payment in process</span>' : ''}
+                ${b.status === 'confirmed' ? `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="color:#10b981;font-size:13px;font-weight:600">✅ Confirmed! Payment in process</span></div>` : ''}
+                ${(b.status === 'accepted' || b.status === 'confirmed') ? `
+                  <button onclick="showCancelBookingModal(${b.id},'${(b.event_title||'Event').replace(/'/g,"\\'")}',${b.status==='confirmed'?'true':'false'},'renderArtistBookings')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px"><i class="fas fa-ban mr-1"></i>Cancel</button>
+                ` : ''}
               </div>
             </div>
           </div>`).join('')}
@@ -1725,6 +1778,73 @@ async function respondBooking(id, status) {
   const res = await api('PUT', `/api/artists/bookings/${id}/respond`, { status, note });
   if (res.success) { notify(res.message, 'success'); renderArtistBookings(); }
   else notify(res.error || 'Failed', 'error');
+}
+
+// ---- Cancel Booking (50% Refund Policy) ----
+function showCancelBookingModal(bookingId, eventTitle, hasPaid, callerFn) {
+  const old = document.getElementById('cancelBookingModal');
+  if (old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'cancelBookingModal';
+  modal.className = 'modal-backdrop';
+  modal.style.display = 'flex';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:460px">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div style="font-size:2.8rem;margin-bottom:0.5rem">⚠️</div>
+        <h2 style="font-weight:900;background:linear-gradient(135deg,#ef4444,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0;font-size:1.4rem">Cancel Booking</h2>
+        <p style="color:#94a3b8;font-size:13px;margin-top:6px">Event: <strong style="color:#e2e8f0">${eventTitle}</strong></p>
+      </div>
+      ${hasPaid ? `
+      <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:12px;margin-bottom:1.2rem">
+        <div style="font-weight:700;color:#fbbf24;font-size:13px;margin-bottom:6px"><i class="fas fa-info-circle mr-1"></i>Cancellation Policy</div>
+        <div style="font-size:12px;color:#d97706">
+          • Payment झाल्यामुळे <strong>50% Refund</strong> applicable आहे<br>
+          • उरलेले 50% platform fee म्हणून retained केले जाईल<br>
+          • Refund 3-5 business days मध्ये process होईल
+        </div>
+      </div>` : `
+      <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:12px;margin-bottom:1.2rem">
+        <div style="font-size:12px;color:#6ee7b7">
+          <i class="fas fa-check-circle mr-1"></i>Payment न झाल्यामुळे कोणताही refund deduction नाही. Booking free cancel होईल.
+        </div>
+      </div>`}
+      <div style="margin-bottom:1.5rem">
+        <label style="font-size:13px;color:#94a3b8;display:block;margin-bottom:6px">Cancellation Reason <span style="color:#ef4444">*</span></label>
+        <textarea id="cancelReason" class="ah-input" rows="3" placeholder="Cancel करण्याचे कारण सांगा..."></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn-outline" onclick="document.getElementById('cancelBookingModal').remove()">
+          <i class="fas fa-arrow-left mr-1"></i>Back
+        </button>
+        <button class="btn-danger" id="confirmCancelBtn" onclick="doConfirmCancel(${bookingId},'${callerFn}')" style="background:linear-gradient(135deg,#ef4444,#dc2626)">
+          <i class="fas fa-times mr-1"></i>${hasPaid ? 'Cancel & Get 50% Refund' : 'Cancel Booking'}
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  setTimeout(() => document.getElementById('cancelReason')?.focus(), 100);
+}
+
+async function doConfirmCancel(bookingId, callerFn) {
+  const reason = document.getElementById('cancelReason')?.value?.trim();
+  if (!reason) return notify('कृपया cancellation reason टाका', 'error');
+  const btn = document.getElementById('confirmCancelBtn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Cancelling...'; }
+  const res = await api('POST', `/api/payments/cancel/${bookingId}`, { reason });
+  if (res.success) {
+    document.getElementById('cancelBookingModal')?.remove();
+    notify(`✅ Booking cancelled. ${res.refund_amount > 0 ? 'Refund ₹'+fmtNum(res.refund_amount)+' process होईल.' : 'No payment was made.'}`, 'success');
+    if (callerFn === 'renderArtistBookings') renderArtistBookings();
+    else if (callerFn === 'renderMyEvents') renderMyEvents();
+    else if (callerFn === 'renderAdminPayments') renderAdminPayments();
+    else if (callerFn === 'viewEventDetail') viewEventDetail(window._lastEventId);
+  } else {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-times mr-1"></i>Cancel Booking'; }
+    notify(res.error || 'Failed to cancel', 'error');
+  }
 }
 
 // ---- Artist Payments ----
@@ -1986,6 +2106,7 @@ async function renderMyEvents() {
 }
 
 async function viewEventDetail(id) {
+  window._lastEventId = id;
   setPage('Event Detail');
   const res = await api('GET', `/api/events/${id}`);
   if (res.error) return notify(res.error, 'error');
@@ -2026,12 +2147,15 @@ async function viewEventDetail(id) {
                 <button class="btn-success" style="padding:6px 16px;font-size:13px" onclick="confirmArtist(${e.id},${b.id})">
                   <i class="fas fa-check mr-1"></i>Confirm & Pay
                 </button>` : ''}
+              ${(b.status === 'accepted' || b.status === 'confirmed') && b.status !== 'cancelled' ? `
+                <button onclick="showCancelBookingModal(${b.id},'${(e.title||'Event').replace(/'/g,"\\'")}',${b.status==='confirmed'?'true':'false'},'viewEventDetail')" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px"><i class="fas fa-ban mr-1"></i>Cancel Booking</button>
+              ` : ''}
             </div>
           </div>
           ${b.artist_response_note ? `<div style="margin-top:8px;font-size:13px;color:#94a3b8;background:rgba(255,255,255,0.03);padding:8px;border-radius:6px">${b.artist_response_note}</div>` : ''}
         </div>`).join('')}</div>`
     }
-    ${e.status === 'open' ? `<div style="margin-top:1.5rem"><button class="btn-outline" onclick="renderFindArtists()"><i class="fas fa-search mr-2"></i>Find More Artists</button></div>` : ''}
+    ${e.status === 'open' || e.status === 'artists_requested' ? `<div style="margin-top:1.5rem"><button class="btn-outline" onclick="renderFindArtists()"><i class="fas fa-search mr-2"></i>Find More Artists</button></div>` : ''}
   `;
 }
 

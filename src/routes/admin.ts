@@ -417,6 +417,77 @@ admin.put('/referrals/:id/pay', async (c) => {
   }
 })
 
+// GET /api/admin/artists/:id/earnings - Artist earnings breakdown
+admin.get('/artists/:id/earnings', async (c) => {
+  try {
+    const user = await requireAdmin(c)
+    if (!user) return c.json({ error: 'Admin access required' }, 403)
+
+    const artistUserId = c.req.param('id')
+
+    // Get artist profile
+    const profile = await c.env.DB.prepare(
+      'SELECT ap.id, u.name FROM artist_profiles ap JOIN users u ON ap.user_id = u.id WHERE ap.user_id = ?'
+    ).bind(artistUserId).first<any>()
+
+    if (!profile) return c.json({ error: 'Artist not found' }, 404)
+
+    // Direct event earnings (payments released to artist)
+    const directEarnings = await c.env.DB.prepare(`
+      SELECT
+        COALESCE(SUM(CASE WHEN p.payment_status = 'released_to_artist' THEN p.artist_amount ELSE 0 END), 0) as released,
+        COALESCE(SUM(CASE WHEN p.payment_status = 'paid_to_platform' THEN p.artist_amount ELSE 0 END), 0) as pending,
+        COALESCE(SUM(CASE WHEN p.payment_status NOT IN ('refunded','cancelled') THEN p.artist_amount ELSE 0 END), 0) as total,
+        COUNT(CASE WHEN p.payment_status = 'released_to_artist' THEN 1 END) as completed_events
+      FROM payments p
+      WHERE p.artist_id = ?
+    `).bind(profile.id).first<any>()
+
+    // Referral earnings (commissions earned by this artist for referring others)
+    const referralEarnings = await c.env.DB.prepare(`
+      SELECT
+        COALESCE(SUM(CASE WHEN rc.status = 'paid' THEN rc.commission_amount ELSE 0 END), 0) as paid,
+        COALESCE(SUM(CASE WHEN rc.status = 'pending' THEN rc.commission_amount ELSE 0 END), 0) as pending,
+        COALESCE(SUM(rc.commission_amount), 0) as total,
+        COUNT(*) as referral_count
+      FROM referral_commissions rc
+      WHERE rc.referrer_id = ?
+    `).bind(artistUserId).first<any>()
+
+    // Recent payments
+    const { results: recentPayments } = await c.env.DB.prepare(`
+      SELECT p.id, p.total_amount, p.artist_amount, p.payment_status, p.created_at,
+             e.title as event_title, e.event_date, ou.name as organizer_name
+      FROM payments p
+      JOIN events e ON p.event_id = e.id
+      JOIN users ou ON p.organizer_id = ou.id
+      WHERE p.artist_id = ?
+      ORDER BY p.created_at DESC LIMIT 10
+    `).bind(profile.id).all()
+
+    return c.json({
+      success: true,
+      artist_name: profile.name,
+      direct_earnings: {
+        released: directEarnings?.released || 0,
+        pending: directEarnings?.pending || 0,
+        total: directEarnings?.total || 0,
+        completed_events: directEarnings?.completed_events || 0
+      },
+      referral_earnings: {
+        paid: referralEarnings?.paid || 0,
+        pending: referralEarnings?.pending || 0,
+        total: referralEarnings?.total || 0,
+        referral_count: referralEarnings?.referral_count || 0
+      },
+      grand_total: (directEarnings?.total || 0) + (referralEarnings?.total || 0),
+      recent_payments: recentPayments
+    })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
 // GET /api/admin/notifications - Admin notifications
 admin.get('/notifications', async (c) => {
   try {
