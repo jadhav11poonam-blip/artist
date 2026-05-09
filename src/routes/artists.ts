@@ -58,6 +58,25 @@ artists.get('/', async (c) => {
   }
 })
 
+// GET /api/artists/rates - Get my own rates (MUST be before /:id to avoid wildcard capture)
+artists.get('/rates', async (c) => {
+  try {
+    const user = await getCurrentUser(c)
+    if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
+
+    const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const { results } = await c.env.DB.prepare(
+      'SELECT * FROM artist_rates WHERE artist_id = ? ORDER BY event_type ASC'
+    ).bind(profile.id).all()
+
+    return c.json({ success: true, rates: results })
+  } catch (e: any) {
+    return c.json({ error: e.message }, 500)
+  }
+})
+
 // GET /api/artists/:id - Get artist profile (public)
 artists.get('/:id', async (c) => {
   try {
@@ -92,19 +111,33 @@ artists.get('/:id', async (c) => {
   }
 })
 
-// PUT /api/artists/profile - Update own profile (artist only)
-artists.put('/profile', async (c) => {
+// Shared handler: Update own profile (artist only)
+async function handleUpdateProfile(c: any) {
   try {
     const user = await getCurrentUser(c)
     if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
 
+    // Fetch existing profile first so we can preserve NOT NULL fields if not provided
+    const existing = await c.env.DB.prepare(`
+      SELECT ap.*, u.name FROM artist_profiles ap
+      JOIN users u ON ap.user_id = u.id
+      WHERE ap.user_id = ?
+    `).bind(user.userId).first<any>()
+    if (!existing) return c.json({ error: 'Profile not found' }, 404)
+
     const body = await c.req.json()
-    const { stage_name, bio, category, sub_categories, industry, industries, languages, experience_years, city, state, profile_photo_url, profile_banner_url, portfolio_images, portfolio_videos, social_instagram, social_youtube, social_facebook, social_twitter, imdb_url } = body
+    const { stage_name, bio, category, sub_categories, industry, industries, languages,
+            experience_years, city, state, profile_photo_url, profile_banner_url,
+            portfolio_images, portfolio_videos, social_instagram, social_youtube,
+            social_facebook, social_twitter, imdb_url } = body
 
     // Support both single industry (legacy) and multiple industries (new)
     const industriesJson = industries && Array.isArray(industries) && industries.length > 0
       ? JSON.stringify(industries)
-      : (industry ? JSON.stringify([industry]) : null)
+      : (industry ? JSON.stringify([industry]) : (existing.industries || null))
+
+    // For NOT NULL fields, fall back to existing DB value if not provided in request
+    const finalCategory = category || existing.category || 'actor'
 
     await c.env.DB.prepare(`
       UPDATE artist_profiles SET
@@ -115,21 +148,39 @@ artists.put('/profile', async (c) => {
         social_twitter = ?, imdb_url = ?, updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ?
     `).bind(
-      stage_name || null, bio || null, category || null, sub_categories || null,
-      industries && industries.length > 0 ? industries[0] : (industry || null),
-      industriesJson || null,
-      languages || null, experience_years || 0, city || null, state || null,
-      profile_photo_url || null, profile_banner_url || null,
-      portfolio_images || null, portfolio_videos || null,
-      social_instagram || null, social_youtube || null, social_facebook || null,
-      social_twitter || null, imdb_url || null, user.userId
+      stage_name ?? existing.stage_name ?? null,
+      bio ?? existing.bio ?? null,
+      finalCategory,
+      sub_categories ?? existing.sub_categories ?? null,
+      industries && industries.length > 0 ? industries[0] : (industry || existing.industry || null),
+      industriesJson,
+      languages ?? existing.languages ?? null,
+      experience_years ?? existing.experience_years ?? 0,
+      city ?? existing.city ?? null,
+      state ?? existing.state ?? null,
+      profile_photo_url ?? existing.profile_photo_url ?? null,
+      profile_banner_url ?? existing.profile_banner_url ?? null,
+      portfolio_images ?? existing.portfolio_images ?? null,
+      portfolio_videos ?? existing.portfolio_videos ?? null,
+      social_instagram ?? existing.social_instagram ?? null,
+      social_youtube ?? existing.social_youtube ?? null,
+      social_facebook ?? existing.social_facebook ?? null,
+      social_twitter ?? existing.social_twitter ?? null,
+      imdb_url ?? existing.imdb_url ?? null,
+      user.userId
     ).run()
 
     return c.json({ success: true, message: 'Profile updated successfully' })
   } catch (e: any) {
     return c.json({ error: e.message }, 500)
   }
-})
+}
+
+// PUT /api/artists/profile - Update own profile (legacy path)
+artists.put('/profile', handleUpdateProfile)
+
+// PUT /api/artists/my/profile - Update own profile (canonical path used by frontend/tests)
+artists.put('/my/profile', handleUpdateProfile)
 
 // GET /api/artists/my/profile - Get own profile
 artists.get('/my/profile', async (c) => {
@@ -170,7 +221,11 @@ artists.post('/rates', async (c) => {
     const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
     if (!profile) return c.json({ error: 'Profile not found' }, 404)
 
-    const { event_type, min_rate, max_rate, duration_hours, travel_included, notes } = await c.req.json()
+    const body = await c.req.json()
+    const { event_type, min_rate, max_rate } = body
+    const duration_hours = body.duration_hours ?? 2
+    const travel_included = body.travel_included ?? 0
+    const notes = body.notes ?? null
 
     // Check if rate for this event_type already exists
     const existing = await c.env.DB.prepare(
@@ -224,12 +279,18 @@ artists.post('/works', async (c) => {
     const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
     if (!profile) return c.json({ error: 'Profile not found' }, 404)
 
-    const { title, type, role, year, status, platform, poster_url, trailer_url, description } = await c.req.json()
+    const body2 = await c.req.json()
+    const { title, type, role, year } = body2
+    const status = body2.status ?? 'released'
+    const platform = body2.platform ?? null
+    const poster_url = body2.poster_url ?? null
+    const trailer_url = body2.trailer_url ?? null
+    const description = body2.description ?? null
 
     const result = await c.env.DB.prepare(`
       INSERT INTO artist_works (artist_id, title, type, role, year, status, platform, poster_url, trailer_url, description)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(profile.id, title, type, role, year, status || 'released', platform, poster_url, trailer_url, description).run()
+    `).bind(profile.id, title, type, role, year, status, platform, poster_url, trailer_url, description).run()
 
     return c.json({ success: true, id: result.meta.last_row_id, message: 'Work added successfully' })
   } catch (e: any) {
@@ -244,7 +305,18 @@ artists.put('/works/:id', async (c) => {
     if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
 
     const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
-    const { title, type, role, year, status, platform, poster_url, trailer_url, description } = await c.req.json()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    const wb = await c.req.json()
+    const title       = wb.title       ?? null
+    const type        = wb.type        ?? null
+    const role        = wb.role        ?? null
+    const year        = wb.year        ?? null
+    const status      = wb.status      ?? 'released'
+    const platform    = wb.platform    ?? null
+    const poster_url  = wb.poster_url  ?? null
+    const trailer_url = wb.trailer_url ?? null
+    const description = wb.description ?? null
 
     await c.env.DB.prepare(`
       UPDATE artist_works SET title=?, type=?, role=?, year=?, status=?, platform=?, poster_url=?, trailer_url=?, description=?
@@ -264,9 +336,15 @@ artists.delete('/works/:id', async (c) => {
     if (!user || user.role !== 'artist') return c.json({ error: 'Artist access required' }, 403)
     
     const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
+    if (!profile) return c.json({ error: 'Profile not found' }, 404)
+
+    // Check work exists before deleting
+    const work = await c.env.DB.prepare('SELECT id FROM artist_works WHERE id = ? AND artist_id = ?').bind(c.req.param('id'), profile.id).first<any>()
+    if (!work) return c.json({ error: 'Work not found' }, 404)
+
     await c.env.DB.prepare('DELETE FROM artist_works WHERE id = ? AND artist_id = ?').bind(c.req.param('id'), profile.id).run()
     
-    return c.json({ success: true })
+    return c.json({ success: true, message: 'Work deleted successfully' })
   } catch (e: any) {
     return c.json({ error: e.message }, 500)
   }
@@ -281,7 +359,16 @@ artists.post('/availability', async (c) => {
     const profile = await c.env.DB.prepare('SELECT id FROM artist_profiles WHERE user_id = ?').bind(user.userId).first<any>()
     if (!profile) return c.json({ error: 'Profile not found' }, 404)
 
-    const { dates } = await c.req.json() // Array of { date, status, note }
+    const rawBody = await c.req.json()
+    // Support both flat single-date { date, status, note } and array { dates: [...] }
+    let dates: Array<{ date: string; status?: string; note?: string }>
+    if (Array.isArray(rawBody.dates)) {
+      dates = rawBody.dates
+    } else if (rawBody.date) {
+      dates = [{ date: rawBody.date, status: rawBody.status, note: rawBody.note }]
+    } else {
+      return c.json({ error: 'Provide date or dates array' }, 400)
+    }
 
     for (const item of dates) {
       await c.env.DB.prepare(`
